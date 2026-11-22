@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<meta name="app-version" content="v1">
+<title>사이사이 초대 관리</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{
+  --bg:#f7f4ee; --card:#fffdf9; --ink:#1f1d1a; --sub:#6b665d; --line:#dcd6ca;
+  --accent:#2f5d50; --accent-ink:#fff; --danger:#a23b2a; --ok:#2f5d50; --chip:#ece7dc;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#171614; --card:#201f1c; --ink:#f1ede4; --sub:#a39d90; --line:#37342e;
+    --accent:#7fb3a1; --accent-ink:#10201a; --danger:#e08a77; --ok:#7fb3a1; --chip:#2b2924;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#171614; --card:#201f1c; --ink:#f1ede4; --sub:#a39d90; --line:#37342e;
+  --accent:#7fb3a1; --accent-ink:#10201a; --danger:#e08a77; --ok:#7fb3a1; --chip:#2b2924;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.6 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;
+  padding:max(24px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
+.wrap{width:100%;max-width:520px}
+.brand{font-size:15px;letter-spacing:.08em;color:var(--sub);margin:0 0 20px;text-align:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px 20px;margin-bottom:16px}
+h1{font-size:22px;line-height:1.4;margin:0 0 8px;font-weight:700}
+h2{font-size:17px;margin:0 0 12px}
+p{margin:0 0 16px;color:var(--sub)}
+label{display:block;font-size:14px;color:var(--sub);margin:16px 0 6px}
+input{width:100%;min-height:52px;padding:0 14px;font:inherit;font-size:16px;color:var(--ink);
+  background:var(--bg);border:1px solid var(--line);border-radius:12px;outline:none}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+button{width:100%;min-height:52px;margin-top:18px;padding:0 16px;font:inherit;font-size:16px;font-weight:600;
+  color:var(--accent-ink);background:var(--accent);border:0;border-radius:12px;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
+button.small{width:auto;min-height:44px;margin-top:0;padding:0 16px;font-size:14px}
+.msg{min-height:22px;margin:12px 0 0;font-size:14px;color:var(--danger)}
+.msg.ok{color:var(--ok)}
+[hidden]{display:none!important}
+.newlink{margin-top:16px;padding:14px;border:1px dashed var(--accent);border-radius:12px;background:var(--bg)}
+.newlink code{display:block;word-break:break-all;font-size:14px;margin-bottom:10px;color:var(--ink)}
+.newlink .sub{font-size:13px;color:var(--sub);margin:0 0 10px}
+.row{padding:14px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0;padding-top:0}
+.row .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.row .memo{font-weight:600;word-break:break-all}
+.row .memo.none{font-weight:400;color:var(--sub)}
+.row .meta{font-size:13px;color:var(--sub);margin:2px 0 0}
+.chip{flex:none;font-size:12px;padding:2px 10px;border-radius:999px;background:var(--chip);color:var(--sub)}
+.chip.unused{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
+.acts{display:flex;gap:8px;margin-top:10px}
+.empty{color:var(--sub);margin:0}
+.foot{margin-top:8px;text-align:center;font-size:12px;color:var(--sub)}
+.toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);
+  background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="brand">사이사이 · 초대 관리</p>
+
+  <section class="card" id="v-loading"><h1>확인하고 있어요</h1><p>잠시만 기다려 주세요.</p></section>
+
+  <section class="card" id="v-slow" hidden>
+    <h1>연결이 늦어지고 있어요</h1><p>잠시 뒤에 새로고침해 주세요.</p>
+    <button type="button" id="reload">새로고침</button>
+  </section>
+
+  <section class="card" id="v-login" hidden>
+    <h1>관리자 로그인</h1>
+    <form id="f-login" novalidate>
+      <label for="li-email">이메일</label>
+      <input id="li-email" type="email" autocomplete="email" inputmode="email" required>
+      <label for="li-pw">비밀번호</label>
+      <input id="li-pw" type="password" autocomplete="current-password" required>
+      <p class="msg" id="li-msg" role="alert"></p>
+      <button type="submit" id="li-btn">로그인</button>
+    </form>
+  </section>
+
+  <section class="card" id="v-denied" hidden>
+    <h1>관리자만 볼 수 있어요</h1>
+    <p>이 계정에는 초대 링크를 만들 권한이 없어요.</p>
+    <button type="button" class="ghost" id="logout-denied">로그아웃</button>
+  </section>
+
+  <div id="v-panel" hidden>
+    <section class="card">
+      <h2>새 초대 링크</h2>
+      <form id="f-create" novalidate>
+        <label for="memo">받는 사람 메모 (선택)</label>
+        <input id="memo" type="text" maxlength="100" placeholder="누구에게 보내는 링크인가요?" autocomplete="off">
+        <button type="submit" id="create-btn">초대 링크 만들기</button>
+      </form>
+      <p class="msg" id="create-msg" role="alert"></p>
+      <div class="newlink" id="newlink" hidden>
+        <code id="newlink-url"></code>
+        <p class="sub" id="newlink-sub"></p>
+        <button type="button" class="small" id="newlink-copy">링크 복사</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>만든 링크</h2>
+      <div id="list"><p class="empty">불러오는 중…</p></div>
+    </section>
+
+    <button type="button" class="ghost" id="logout">로그아웃</button>
+  </div>
+
+  <p class="foot">사이사이 v1</p>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
+<script>
+(function(){
+  "use strict";
+  var CFG = { url: "https://zoyufmawgmjzltykhbdl.supabase.co", key: "sb_publishable_0Blcnfa2_UnzeZ2zNx6K6g_MD2sODTc" };
+  var VIEWS = ["loading","slow","login","denied","panel"];
+  var STATUS = { unused: "미사용", used: "사용됨", expired: "만료", revoked: "취소" };
+  function $(id){ return document.getElementById(id); }
+  function show(name){ VIEWS.forEach(function(v){ $("v-"+v).hidden = (v !== name); }); }
+  function day(iso){ return new Date(iso).toLocaleDateString("ko-KR", { month: "long", day: "numeric", timeZone: "Asia/Seoul" }); }
+  function linkOf(code){ return new URL("./", location.href).href + "?invite=" + encodeURIComponent(code); }
+  var toastTimer;
+  function toast(t){ var e = $("toast"); e.textContent = t; e.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(function(){ e.hidden = true; }, 1800); }
+  async function copy(text){
+    try { await navigator.clipboard.writeText(text); toast("복사했어요"); return; } catch (e) {}
+    var ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    var done = false; try { done = document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+    toast(done ? "복사했어요" : "복사하지 못했어요. 링크를 길게 눌러 복사해 주세요");
+  }
+
+  var sb;
+  try { sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true } }); }
+  catch (e) {
+    try { sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: false } }); }
+    catch (e2) { show("slow"); return; }
+  }
+  var slowTimer = setTimeout(function(){ if (!$("v-loading").hidden) show("slow"); }, 10000);
+  $("reload").addEventListener("click", function(){ location.reload(); });
+
+  async function enter(){
+    var r = await sb.rpc("is_admin");
+    clearTimeout(slowTimer);
+    if (r.error) return show("slow");
+    if (r.data !== true) return show("denied");
+    show("panel");
+    refresh();
+  }
+
+  async function refresh(){
+    var box = $("list");
+    var r = await sb.rpc("list_invites");
+    if (r.error) { box.textContent = ""; var p = document.createElement("p"); p.className = "empty"; p.textContent = "목록을 불러오지 못했어요."; box.appendChild(p); return; }
+    box.textContent = "";
+    if (!r.data.length) { var e = document.createElement("p"); e.className = "empty"; e.textContent = "아직 만든 링크가 없어요."; box.appendChild(e); return; }
+    r.data.forEach(function(it){
+      var row = document.createElement("div"); row.className = "row";
+      var top = document.createElement("div"); top.className = "top";
+      var memo = document.createElement("span"); memo.className = "memo" + (it.memo ? "" : " none"); memo.textContent = it.memo || "메모 없음";
+      var chip = document.createElement("span"); chip.className = "chip " + it.status; chip.textContent = STATUS[it.status] || it.status;
+      top.appendChild(memo); top.appendChild(chip); row.appendChild(top);
+      var meta = document.createElement("p"); meta.className = "meta";
+      if (it.status === "used") meta.textContent = day(it.created_at) + " 만듦 · " + day(it.used_at) + " 사용";
+      else if (it.status === "unused") meta.textContent = day(it.created_at) + " 만듦 · " + day(it.expires_at) + " 만료";
+      else if (it.status === "expired") meta.textContent = day(it.created_at) + " 만듦 · " + day(it.expires_at) + " 만료됨";
+      else meta.textContent = day(it.created_at) + " 만듦";
+      row.appendChild(meta);
+      if (it.status === "unused") {
+        var acts = document.createElement("div"); acts.className = "acts";
+        var c = document.createElement("button"); c.type = "button"; c.className = "small"; c.textContent = "링크 복사";
+        c.addEventListener("click", function(){ copy(linkOf(it.invite_code)); });
+        var x = document.createElement("button"); x.type = "button"; x.className = "small ghost"; x.textContent = "취소";
+        x.addEventListener("click", async function(){
+          if (!confirm("이 링크를 취소할까요? 취소하면 쓸 수 없어요.")) return;
+          x.disabled = true;
+          var d = await sb.rpc("revoke_invite", { p_code: it.invite_code });
+          if (d.error) { toast("취소하지 못했어요"); x.disabled = false; } else { toast("취소했어요"); refresh(); }
+        });
+        acts.appendChild(c); acts.appendChild(x); row.appendChild(acts);
+      }
+      box.appendChild(row);
+    });
+  }
+
+  $("f-create").addEventListener("submit", async function(ev){
+    ev.preventDefault();
+    var btn = $("create-btn"), msg = $("create-msg");
+    msg.textContent = ""; btn.disabled = true; btn.textContent = "만드는 중…";
+    try {
+      var memo = $("memo").value.trim();
+      var r = await sb.rpc("create_invite", { p_memo: memo || null });
+      if (r.error || !r.data || !r.data.length) { msg.textContent = "만들지 못했어요. 잠시 뒤에 다시 눌러 주세요."; return; }
+      var url = linkOf(r.data[0].o_code);
+      $("newlink-url").textContent = url;
+      $("newlink-sub").textContent = day(r.data[0].o_expires_at) + "까지 쓸 수 있고, 한 번 쓰면 끝나요.";
+      $("newlink").hidden = false;
+      $("newlink-copy").onclick = function(){ copy(url); };
+      $("memo").value = "";
+      copy(url);
+      refresh();
+    } catch (e) { msg.textContent = "연결이 끊겼어요. 잠시 뒤에 다시 눌러 주세요."; }
+    finally { btn.disabled = false; btn.textContent = "초대 링크 만들기"; }
+  });
+
+  $("f-login").addEventListener("submit", async function(ev){
+    ev.preventDefault();
+    var msg = $("li-msg"), btn = $("li-btn");
+    msg.textContent = ""; btn.disabled = true; btn.textContent = "로그인하는 중…";
+    try {
+      var r = await sb.auth.signInWithPassword({ email: $("li-email").value.trim(), password: $("li-pw").value });
+      if (r.error) msg.textContent = "이메일이나 비밀번호를 확인해 주세요.";
+      else await enter();
+    } catch (e) { msg.textContent = "연결이 끊겼어요. 잠시 뒤에 다시 눌러 주세요."; }
+    finally { btn.disabled = false; btn.textContent = "로그인"; }
+  });
+
+  async function logout(){ try { await sb.auth.signOut(); } catch (e) {} location.reload(); }
+  $("logout").addEventListener("click", logout);
+  $("logout-denied").addEventListener("click", logout);
+
+  (async function init(){
+    try {
+      var s = await sb.auth.getSession();
+      if (s && s.data && s.data.session) await enter();
+      else { clearTimeout(slowTimer); show("login"); }
+    } catch (e) { clearTimeout(slowTimer); show("slow"); }
+  })();
+})();
+</script>
+</body>
+</html>
