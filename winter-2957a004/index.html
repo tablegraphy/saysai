@@ -141,10 +141,10 @@ h1 span { color: var(--gold); }
 .ev-who .dot { width: 8px; height: 8px; }
 .ev.minor { padding: 3px 8px; gap: 0; background: transparent; border-style: dashed; min-height: 24px; }
 .ev.minor .ev-top { gap: 5px; }
-.ev.minor .ev-title { font-size: 7.5px; font-weight: 500; line-height: 1.4; }
-.ev.minor .ev-time, .ev.minor .ev-range, .ev.minor .ev-place { font-size: 6.5px; line-height: 1.4; }
+.ev.minor .ev-title { font-size: 10px; font-weight: 500; line-height: 1.4; }
+.ev.minor .ev-time, .ev.minor .ev-range, .ev.minor .ev-place { font-size: 9px; line-height: 1.4; }
 .ev.minor .ev-who { gap: 2px 6px; }
-.ev-who .extra { border: 1px dashed var(--dot); border-radius: 999px; padding: 0 4px; font-size: 6px; line-height: 1.5; gap: 0; } /* 다섯 명이 아닌 이름은 글씨를 절반 아래로 */
+.ev-who .extra { border: 1px dashed var(--dot); border-radius: 999px; padding: 0 6px; font-size: 9px; line-height: 1.5; gap: 0; } /* 다섯 명이 아닌 이름은 글씨를 작게(읽을 수 있는 선) */
 
 @media (min-width: 900px) {
   .dow-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; margin-top: 20px; color: var(--muted); font-size: 12px; letter-spacing: .1em; text-align: center; }
@@ -182,8 +182,8 @@ input[type=text], input[type=date], input[type=time], textarea {
 textarea { min-height: 76px; resize: vertical; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .who-pick { display: flex; flex-wrap: wrap; gap: 8px; }
-.who-pick .chip.sm { font-size: 7px; min-height: 30px; padding: 2px 9px; gap: 4px; }
-.who-pick .chip.sm .dot { width: 6px; height: 6px; }
+.who-pick .chip.sm { font-size: 10px; min-height: 32px; padding: 2px 10px; gap: 4px; }
+.who-pick .chip.sm .dot { width: 7px; height: 7px; }
 .who-sep { flex-basis: 100%; font-size: 12px; color: var(--muted); margin-top: 4px; }
 .meta { font-size: 12px; color: var(--muted); margin: -4px 0 12px; }
 .actions { display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
@@ -274,7 +274,7 @@ textarea { min-height: 76px; resize: vertical; }
 
 <script>
 'use strict';
-const VERSION = 'v8';
+const VERSION = 'v9';
 /* 저장소 연결값. 비워 두면 이 기기에서만 보이는 시험 모드로 돈다. 공개 키(anon)는 화면에 들어가도 되는 값이다. */
 const CFG = { url: 'https://zoyufmawgmjzltykhbdl.supabase.co', key: 'sb_publishable_0Blcnfa2_UnzeZ2zNx6K6g_MD2sODTc' };
 
