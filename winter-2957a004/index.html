@@ -260,7 +260,7 @@ textarea { min-height: 76px; resize: vertical; }
     <p class="eyebrow">BARCELONA · 2026 — 2027</p>
     <h1>우리의 <span>겨울</span></h1>
     <p class="sub">12월 23일 – 1월 7일, 바르셀로나</p>
-    <div class="hero-row"><span class="counter" id="counter"></span><button class="me-link" id="meBtn" type="button"></button></div>
+    <div class="hero-row"><span class="counter" id="counter"></span><button class="me-link" id="meBtn" type="button">나는 누구?</button></div>
     <div class="toolbar" id="toolbar" role="group" aria-label="사람별로 보기"></div>
     <p class="status" id="status" role="status"></p>
   </div>
@@ -269,7 +269,7 @@ textarea { min-height: 76px; resize: vertical; }
 <main class="wrap">
   <div class="dow-row" aria-hidden="true"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span><span>일</span></div>
   <div class="days" id="days"></div>
-  <p class="foot">시간은 바르셀로나 현지 시각 · 링크를 아는 사람은 누구나 고칠 수 있어요 · <span id="ver"></span></p>
+  <p class="foot">누구든 일정을 추가하고 수정할 수 있어요. · <span id="ver"></span></p>
 </main>
 
 <button class="fab" id="fab" type="button">＋ 일정 추가</button>
@@ -316,7 +316,7 @@ textarea { min-height: 76px; resize: vertical; }
 
 <script>
 'use strict';
-const VERSION = 'v14';
+const VERSION = 'v15';
 /* 저장소 연결값. 비워 두면 이 기기에서만 보이는 시험 모드로 돈다. 공개 키(anon)는 화면에 들어가도 되는 값이다. */
 const CFG = { url: 'https://zoyufmawgmjzltykhbdl.supabase.co', key: 'sb_publishable_0Blcnfa2_UnzeZ2zNx6K6g_MD2sODTc' };
 
