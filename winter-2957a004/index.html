@@ -89,10 +89,16 @@ h1 {
 h1 span { color: var(--gold); }
 .sub { margin: 8px 0 0; color: var(--muted); font-size: 15px; }
 .counter {
-  display: inline-block; margin-top: 12px; padding: 6px 14px; border-radius: 999px;
+  display: inline-block; padding: 6px 14px; border-radius: 999px;
   background: var(--garnet); color: #fff; font-weight: 700; font-size: 14px;
 }
-.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 18px; }
+.hero-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.me-link { min-height: 34px; padding: 0 4px; border: 0; background: none; color: var(--muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.toolbar { display: flex; flex-wrap: nowrap; gap: 2px; align-items: center; margin: 12px -5px 0; padding: 0; overflow-x: auto; scrollbar-width: none; }
+.toolbar::-webkit-scrollbar { display: none; }
+.toolbar .chip { flex: none; min-height: 34px; padding: 0 5px; gap: 4px; font-size: 13px; font-weight: 600; border: 0; background: transparent; color: var(--ink); }
+.toolbar .chip .dot { width: 7px; height: 7px; }
+.toolbar .chip[aria-pressed="true"] { background: color-mix(in srgb, var(--dot, var(--ink)) 24%, transparent); color: var(--ink); }
 .chip {
   display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 14px;
   border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
@@ -101,7 +107,6 @@ h1 span { color: var(--gold); }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--dot, var(--muted)); flex: none; }
 .chip.fam { border-style: dashed; border-color: var(--gold); }
 .chip.fam[aria-pressed="true"] { border-style: solid; }
-.me-btn { margin-left: auto; border-color: var(--gold); color: var(--gold); background: transparent; }
 
 .status { margin: 12px 0 0; min-height: 1.4em; font-size: 13px; color: var(--muted); }
 .status.err { color: var(--err); }
@@ -254,8 +259,8 @@ textarea { min-height: 76px; resize: vertical; }
   <div class="wrap hero-in">
     <p class="eyebrow">BARCELONA · 2026 — 2027</p>
     <h1>우리의 <span>겨울</span></h1>
-    <p class="sub">12월 23일 – 1월 7일, 바르셀로나에서</p>
-    <span class="counter" id="counter"></span>
+    <p class="sub">12월 23일 – 1월 7일, 바르셀로나</p>
+    <div class="hero-row"><span class="counter" id="counter"></span><button class="me-link" id="meBtn" type="button"></button></div>
     <div class="toolbar" id="toolbar" role="group" aria-label="사람별로 보기"></div>
     <p class="status" id="status" role="status"></p>
   </div>
@@ -311,7 +316,7 @@ textarea { min-height: 76px; resize: vertical; }
 
 <script>
 'use strict';
-const VERSION = 'v13';
+const VERSION = 'v14';
 /* 저장소 연결값. 비워 두면 이 기기에서만 보이는 시험 모드로 돈다. 공개 키(anon)는 화면에 들어가도 되는 값이다. */
 const CFG = { url: 'https://zoyufmawgmjzltykhbdl.supabase.co', key: 'sb_publishable_0Blcnfa2_UnzeZ2zNx6K6g_MD2sODTc' };
 
@@ -423,25 +428,22 @@ function buildLights() {
 }
 function updateCounter() {
   const c = $('counter'); let t;
-  if (today < FIRST) { const n = Math.round((new Date(FIRST) - new Date(today)) / 864e5); t = '여행까지 ' + n + '일'; }
+  if (today < FIRST) { const n = Math.round((new Date(FIRST) - new Date(today)) / 864e5); t = 'D-' + n; }
   else if (today <= LAST) { const n = Math.round((new Date(today) - new Date(FIRST)) / 864e5) + 1; t = '바르셀로나 ' + n + '일째'; }
   else t = '다녀온 겨울';
   c.textContent = t;
 }
 function toolbar() {
   const tb = $('toolbar'); tb.textContent = '';
-  const all = h('button', 'chip', '전체'); all.type = 'button'; all.setAttribute('aria-pressed', filter.size === 0);
-  all.onclick = () => { filter.clear(); toolbar(); render(); }; tb.append(all);
-  PEOPLE.forEach(p => {
-    const b = h('button', 'chip'); b.type = 'button'; b.setAttribute('aria-pressed', filter.has(p));
-    const d = h('span', 'dot'); d.style.setProperty('--dot', dotColor(p)); b.append(d, document.createTextNode(p));
-    b.onclick = () => { filter.has(p) ? filter.delete(p) : filter.add(p); toolbar(); render(); };
-    tb.append(b);
-  });
-  const fam = h('button', 'chip fam', '가족들'); fam.type = 'button'; fam.setAttribute('aria-pressed', filter.has('가족들'));
-  fam.onclick = () => { filter.has('가족들') ? filter.delete('가족들') : filter.add('가족들'); toolbar(); render(); };
-  tb.append(fam);
-  const m = h('button', 'chip me-btn', me ? '나: ' + me : '나는 누구?'); m.type = 'button'; m.onclick = () => openMe(); tb.append(m);
+  const tab = (label, key, color, onclick) => {
+    const b = h('button', 'chip'); b.type = 'button'; b.setAttribute('aria-pressed', key === null ? filter.size === 0 : filter.has(key));
+    if (color) { const d = h('span', 'dot'); d.style.setProperty('--dot', color); b.append(d); }
+    b.append(document.createTextNode(label)); b.onclick = onclick; tb.append(b);
+  };
+  tab('전체', null, null, () => { filter.clear(); toolbar(); render(); });
+  PEOPLE.forEach(p => tab(p, p, dotColor(p), () => { filter.has(p) ? filter.delete(p) : filter.add(p); toolbar(); render(); }));
+  tab('가족들', '가족들', 'var(--c-가족)', () => { filter.has('가족들') ? filter.delete('가족들') : filter.add('가족들'); toolbar(); render(); });
+  const m = $('meBtn'); m.textContent = me ? '나: ' + me + ' · 바꾸기' : '나는 누구?'; m.onclick = () => openMe();
 }
 function visible(e) {
   if (!filter.size) return true;
