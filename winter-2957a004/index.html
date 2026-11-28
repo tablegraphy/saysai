@@ -311,7 +311,7 @@ textarea { min-height: 76px; resize: vertical; }
 
 <script>
 'use strict';
-const VERSION = 'v11';
+const VERSION = 'v12';
 /* 저장소 연결값. 비워 두면 이 기기에서만 보이는 시험 모드로 돈다. 공개 키(anon)는 화면에 들어가도 되는 값이다. */
 const CFG = { url: 'https://zoyufmawgmjzltykhbdl.supabase.co', key: 'sb_publishable_0Blcnfa2_UnzeZ2zNx6K6g_MD2sODTc' };
 
@@ -413,6 +413,9 @@ function buildLights() {
   for (let i = 0; i < n; i++) {
     const b = document.createElement('i'), x = (i / (n - 1)) * 100;
     b.style.left = 'calc(' + x + '% - 5px)';
+    // 전선은 폭 110%·깊이 25px 타원의 아랫부분이다. 전구 꼭지가 그 선에 닿도록 x 위치마다 높이를 계산한다.
+    const dx = (x / 100 - 0.5) / 0.55, wy = 25 * Math.sqrt(Math.max(0, 1 - dx * dx));
+    b.style.top = (wy + 3).toFixed(1) + 'px';
     b.style.setProperty('--bulb', cols[i % cols.length]);
     b.style.animationDelay = (i % 7) * -0.45 + 's';
     box.append(b);
