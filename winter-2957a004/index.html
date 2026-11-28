@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0C1626">
+<title>우리의 겨울</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* 레이아웃: 겨울밤 하늘 아래 전구 줄이 걸린 머리말, 그 밑으로 날짜 목록(휴대폰)·주 단위 격자(컴퓨터).
+   전구 색 = 사람별 색. 바르셀로나의 가우디 타일 조각과 크리스마스 불빛에서 가져온 팔레트. */
+:root {
+  --bg: #0c1626;
+  --sky: #13233f;
+  --surface: #152540;
+  --surface2: #1c3050;
+  --ink: #f4efe4;
+  --muted: #9fb0c9;
+  --line: #28406a;
+  --gold: #f3c76d;
+  --garnet: #d4455b;
+  --pine: #3a9d74;
+  --on-accent: #1b1405;
+  --shadow: 0 10px 30px rgba(0,0,0,.35);
+  --c-희진: #ff6b70; --c-병진: #6fa0ff; --c-명주: #f5b83d; --c-주환: #4ed397; --c-하나: #b79bff; --c-쇼코: #d9b99b;
+  --f-serif: "Noto Serif KR", "Nanum Myeongjo", serif;
+  --f-sans: "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 400 15px/1.55 var(--f-sans);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  font-variant-numeric: tabular-nums;
+}
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.wrap { max-width: 1120px; margin: 0 auto; }
+
+/* ── 머리말 ───────────────────────────── */
+.hero {
+  position: relative; overflow: hidden;
+  margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+  padding: calc(env(safe-area-inset-top, 0px) + 0px) 0 22px;
+  background: linear-gradient(180deg, var(--sky) 0%, var(--bg) 100%);
+  border-bottom: 1px solid var(--line);
+}
+.hero::before { /* 눈 */
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .55;
+  background-image:
+    radial-gradient(2px 2px at 20px 30px, #fff 50%, transparent 52%),
+    radial-gradient(1.5px 1.5px at 90px 80px, #fff 50%, transparent 52%),
+    radial-gradient(2.5px 2.5px at 160px 20px, #fff 50%, transparent 52%),
+    radial-gradient(1.5px 1.5px at 230px 110px, #fff 50%, transparent 52%),
+    radial-gradient(2px 2px at 300px 60px, #fff 50%, transparent 52%);
+  background-size: 340px 140px;
+  animation: snow 22s linear infinite;
+}
+@keyframes snow { to { background-position: -60px 280px; } }
+.lights { position: relative; height: 46px; overflow: hidden; }
+.lights::before { /* 전선 */
+  content: ""; position: absolute; left: -5%; right: -5%; top: -26px; height: 52px;
+  border-bottom: 2px solid color-mix(in srgb, var(--ink) 35%, transparent); border-radius: 50%;
+}
+.lights i {
+  position: absolute; top: 12px; width: 10px; height: 14px; border-radius: 50% 50% 55% 55%;
+  background: var(--bulb); box-shadow: 0 0 12px 3px color-mix(in srgb, var(--bulb) 55%, transparent);
+  animation: twinkle 3.2s ease-in-out infinite;
+}
+.lights i::before { content: ""; position: absolute; left: 3px; top: -5px; width: 4px; height: 6px; background: color-mix(in srgb, var(--ink) 40%, transparent); border-radius: 1px; }
+@keyframes twinkle { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+.hero-in { position: relative; padding: 14px max(16px, env(safe-area-inset-left, 0px)) 0; }
+.sub-flush { margin: 0; }
+.eyebrow { font-size: 12px; letter-spacing: .18em; color: var(--gold); font-weight: 700; margin: 0 0 6px; }
+h1 {
+  margin: 0; font: 700 clamp(40px, 9vw, 68px)/1.08 var(--f-serif); color: var(--ink);
+  letter-spacing: -.01em; text-wrap: balance;
+}
+h1 span { color: var(--gold); }
+.sub { margin: 8px 0 0; color: var(--muted); font-size: 15px; }
+.counter {
+  display: inline-block; margin-top: 12px; padding: 6px 14px; border-radius: 999px;
+  background: var(--garnet); color: #fff; font-weight: 700; font-size: 14px;
+}
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 18px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 14px;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+}
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--dot, var(--muted)); flex: none; }
+.me-btn { margin-left: auto; border-color: var(--gold); color: var(--gold); background: transparent; }
+
+.status { margin: 12px 0 0; min-height: 1.4em; font-size: 13px; color: var(--muted); }
+.status.err { color: #ff8a8a; }
+.status button { text-decoration: underline; background: none; border: 0; padding: 4px; }
+
+/* ── 날짜 목록·격자 ─────────────────────── */
+.dow-row { display: none; }
+.days { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.pad { display: none; }
+.day {
+  display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; padding: 14px 14px 14px 10px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; scroll-margin-top: 12px;
+}
+.day.today { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), var(--shadow); }
+.day.holiday .dnum { color: var(--garnet); }
+.day-head { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.dnum { font: 700 34px/1 var(--f-serif); }
+.dmeta { font-size: 12px; color: var(--muted); }
+.tag { font-size: 11px; color: var(--gold); text-align: center; line-height: 1.3; font-weight: 700; word-break: keep-all; }
+.add-day {
+  margin-top: 6px; width: 44px; height: 44px; border-radius: 50%; border: 1px dashed var(--line);
+  background: transparent; color: var(--muted); font-size: 22px; line-height: 1;
+}
+.add-day:hover { border-color: var(--gold); color: var(--gold); }
+.evs { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.empty { color: var(--muted); font-size: 13px; padding: 10px 0; opacity: .8; }
+.ev {
+  text-align: left; width: 100%; min-width: 0; padding: 10px 12px; border-radius: 10px;
+  background: var(--surface2); border: 1px solid var(--line); display: grid; gap: 4px;
+}
+.ev:hover { border-color: var(--gold); }
+.ev-top { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.ev-time { font-weight: 700; color: var(--gold); }
+.ev-title { font-weight: 700; overflow-wrap: anywhere; }
+.ev-range { font-size: 12px; color: var(--muted); }
+.ev-place { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.ev-who { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12.5px; }
+.ev-who span { display: inline-flex; align-items: center; gap: 5px; }
+.ev-who .dot { width: 8px; height: 8px; }
+.ev-who .extra { border: 1px dashed var(--dot); border-radius: 999px; padding: 0 8px; }
+
+@media (min-width: 900px) {
+  .dow-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; margin-top: 20px; color: var(--muted); font-size: 12px; letter-spacing: .1em; text-align: center; }
+  .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+  .pad { display: block; border-radius: 14px; background: repeating-linear-gradient(135deg, transparent 0 8px, color-mix(in srgb, var(--line) 35%, transparent) 8px 9px); opacity: .6; }
+  .day { display: flex; flex-direction: column; gap: 8px; min-height: 190px; padding: 10px; }
+  .day-head { flex-direction: row; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+  .dnum { font-size: 26px; }
+  .tag { text-align: left; flex-basis: 100%; order: 3; }
+  .add-day { margin: 0 0 0 auto; width: 32px; height: 32px; font-size: 18px; order: 2; align-self: center; }
+  .ev { padding: 8px; }
+}
+
+/* ── 일정 추가 버튼·시트 ───────────────── */
+.fab {
+  position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  min-height: 52px; padding: 0 22px; border: 0; border-radius: 999px; z-index: 5;
+  background: var(--gold); color: var(--on-accent); font-weight: 700; font-size: 16px; box-shadow: var(--shadow);
+}
+.scrim { position: fixed; inset: 0; z-index: 20; background: rgba(4,9,18,.66); display: flex; align-items: flex-end; justify-content: center; }
+.scrim[hidden] { display: none; }
+.sheet {
+  width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 18px 18px 0 0; padding: 20px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+}
+@media (min-width: 640px) { .scrim { align-items: center; } .sheet { border-radius: 18px; } }
+.sheet h2 { margin: 0 0 14px; font: 700 22px/1.2 var(--f-serif); }
+.field { display: grid; gap: 6px; margin-bottom: 14px; }
+.field > label, .field > .lab { font-size: 13px; color: var(--muted); font-weight: 500; }
+.field .req { color: var(--garnet); }
+input[type=text], input[type=date], input[type=time], textarea {
+  width: 100%; min-height: 46px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--ink); font: inherit; font-size: 16px; /* 16px 미만이면 아이폰이 입력 때 화면을 확대함 */
+}
+textarea { min-height: 76px; resize: vertical; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.who-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.who-sep { flex-basis: 100%; font-size: 12px; color: var(--muted); margin-top: 4px; }
+.meta { font-size: 12px; color: var(--muted); margin: -4px 0 12px; }
+.actions { display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+.btn { min-height: 48px; padding: 0 20px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface2); font-weight: 700; }
+.btn.primary { background: var(--gold); border-color: var(--gold); color: var(--on-accent); flex: 1; }
+.btn.danger { color: #ff8a8a; margin-left: auto; }
+.btn.danger.sure, .btn.primary.danger { background: var(--garnet); color: #fff; border-color: var(--garnet); margin-left: 0; }
+.confirm { border: 1px solid var(--gold); border-radius: 12px; padding: 14px; margin-top: 8px; background: var(--surface2); }
+.confirm[hidden] { display: none; }
+.confirm p { margin: 0 0 4px; font-weight: 700; font-size: 16px; }
+.confirm .actions { margin-top: 10px; }
+.formerr { color: #ff8a8a; font-size: 13px; min-height: 1.2em; margin: 4px 0 0; }
+.me-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 12px; }
+.me-grid .chip { justify-content: center; min-height: 52px; font-size: 16px; font-weight: 700; }
+.skip { background: none; border: 0; color: var(--muted); text-decoration: underline; padding: 8px 0; }
+
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 30;
+  background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 14px; display: flex; gap: 12px; align-items: center;
+}
+.toast[hidden] { display: none; }
+.toast button { background: none; border: 0; color: inherit; font-weight: 700; text-decoration: underline; padding: 4px; }
+.foot { margin: 28px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
+
+@media (prefers-reduced-motion: reduce) { .hero::before, .lights i { animation: none; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="lights" id="lights" aria-hidden="true"></div>
+  <div class="wrap hero-in">
+    <p class="eyebrow">BARCELONA · 2026 — 2027</p>
+    <h1>우리의 <span>겨울</span></h1>
+    <p class="sub">12월 23일 – 1월 7일, 바르셀로나에서</p>
+    <span class="counter" id="counter"></span>
+    <div class="toolbar" id="toolbar" role="group" aria-label="사람별로 보기"></div>
+    <p class="status" id="status" role="status"></p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="dow-row" aria-hidden="true"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span><span>일</span></div>
+  <div class="days" id="days"></div>
+  <p class="foot">시간은 바르셀로나 현지 시각 · 링크를 아는 사람은 누구나 고칠 수 있어요 · <span id="ver"></span></p>
+</main>
+
+<button class="fab" id="fab" type="button">＋ 일정 추가</button>
+
+<div class="scrim" id="sheetScrim" hidden>
+  <form class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" novalidate>
+    <h2 id="sheetTitle">일정 추가</h2>
+    <div class="field"><label for="fTitle">제목 <span class="req">*</span></label><input id="fTitle" type="text" maxlength="80" autocomplete="off"></div>
+    <div class="field"><span class="lab" id="whoLab">누구 <span class="req">*</span></span><div class="who-pick" id="whoPick" role="group" aria-labelledby="whoLab"></div></div>
+    <div class="row2">
+      <div class="field"><label for="fDate">날짜 <span class="req">*</span></label><input id="fDate" type="date" min="2026-12-23" max="2027-01-07"></div>
+      <div class="field"><label for="fEnd">끝나는 날 (여러 날일 때)</label><input id="fEnd" type="date" min="2026-12-23" max="2027-01-07"></div>
+    </div>
+    <div class="field"><label for="fTime">시간 (바르셀로나 시각)</label><input id="fTime" type="time"></div>
+    <div class="field"><label for="fPlace">장소</label><input id="fPlace" type="text" maxlength="80" autocomplete="off"></div>
+    <div class="field"><label for="fMemo">메모</label><textarea id="fMemo" maxlength="400"></textarea></div>
+    <p class="meta" id="fMeta"></p>
+    <p class="formerr" id="fErr" role="alert"></p>
+    <div class="actions" id="mainActions">
+      <button type="submit" class="btn primary" id="fSave">저장</button>
+      <button type="button" class="btn" id="fCancel">닫기</button>
+      <button type="button" class="btn danger" id="fDel" hidden>삭제</button>
+    </div>
+    <div class="confirm" id="confirmBar" hidden>
+      <p id="confirmMsg"></p>
+      <div class="actions">
+        <button type="button" class="btn primary" id="confirmYes">네</button>
+        <button type="button" class="btn" id="confirmNo">아니요</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="scrim" id="meScrim" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="meTitle">
+    <h2 id="meTitle">누구세요?</h2>
+    <p class="sub sub-flush">한 번 고르면 이 기기에 기억해요. 일정을 넣을 때 내 이름이 먼저 채워져요.</p>
+    <div class="me-grid" id="meGrid"></div>
+    <button type="button" class="skip" id="meSkip">보기만 할게요</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden><span id="toastMsg"></span><button type="button" id="toastBtn">되돌리기</button></div>
+
+<script>
+'use strict';
+const VERSION = 'v2';
+/* 저장소 연결값. 비워 두면 이 기기에서만 보이는 시험 모드로 돈다. 공개 키(anon)는 화면에 들어가도 되는 값이다. */
+const CFG = { url: 'https://zoyufmawgmjzltykhbdl.supabase.co', key: 'sb_publishable_0Blcnfa2_UnzeZ2zNx6K6g_MD2sODTc' };
+
+const PEOPLE = ['희진', '병진', '명주', '주환', '하나'];
+const EXTRA = ['이제', '앙이', '쇼코', '도시락', '사무총장'];           // 사람은 아니지만 일정에 함께 나오는 이름
+const WHO_ALL = [...PEOPLE, ...EXTRA];
+const OWNER = { 이제: '명주', 앙이: '명주', 사무총장: '명주', 도시락: '병진' };  // 색과 '사람별 보기'에서 어느 쪽에 속하는지(쇼코는 정해지지 않음)
+const FIRST = '2026-12-23', LAST = '2027-01-07';
+const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+const HOLIDAYS = {
+  '2026-12-24': ['크리스마스 이브', false], '2026-12-25': ['크리스마스 · 공휴일', true],
+  '2026-12-26': ['성 에스테반의 날 · 카탈루냐 공휴일', true], '2026-12-31': ['새해 전야', false],
+  '2027-01-01': ['새해 · 공휴일', true], '2027-01-06': ['동방박사의 날 · 공휴일', true]
+};
+const SEED = [
+  { date_start: '2026-12-23', time_start: null, title: '뽀르따 벤뚜라', who: ['명주', '이제'] },
+  { date_start: '2026-12-24', time_start: '18:55', title: '바르셀로나 도착', who: ['하나'] },
+  { date_start: '2026-12-25', time_start: null, title: '라로까 아울렛', who: ['희진', '병진', '명주', '하나'] },
+  { date_start: '2026-12-25', date_end: '2026-12-28', time_start: null, title: '휴무', who: ['병진', '도시락'] },
+  { date_start: '2026-12-27', time_start: '18:55', title: '바르셀로나 도착', who: ['주환'] },
+  { date_start: '2026-12-28', time_start: null, title: '다 같이 저녁 식사', place: 'HECHENG', who: ['희진', '병진', '명주', '주환', '하나'] },
+  { date_start: '2026-12-31', time_start: '20:40', title: '한국 귀국 비행기', who: ['하나'] },
+  { date_start: '2027-01-01', date_end: '2027-01-07', time_start: null, title: '프랑스 휴가', who: ['이제', '앙이'] },
+  { date_start: '2027-01-03', date_end: '2027-01-07', time_start: null, title: '로마 여행', who: ['희진', '병진'] },
+  { date_start: '2027-01-07', time_start: '20:40', title: '한국 귀국', who: ['주환'] }
+];
+
+/* ── 작은 도구 ── */
+const $ = id => document.getElementById(id);
+function h(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function sget(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function sset(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 못 해도 화면은 동작 */ } }
+function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function addDays(s, n) { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function dow(s) { return new Date(s + 'T00:00:00Z').getUTCDay(); }
+function md(s) { return (+s.slice(5, 7)) + '/' + (+s.slice(8, 10)); }
+function dotColor(w) { return 'var(--c-' + (OWNER[w] || w) + ')'; }
+function nowLabel() { const d = new Date(); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+
+/* ── 저장소: 연결값이 있으면 Supabase, 없으면 이 기기 시험 모드 ── */
+const REMOTE = !!(CFG.url && CFG.key);
+async function sb(path, opts) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 10000);
+  try {
+    const r = await fetch(CFG.url + '/rest/v1/' + path, Object.assign({}, opts, {
+      signal: ctl.signal,
+      headers: Object.assign({ apikey: CFG.key, Authorization: 'Bearer ' + CFG.key, 'Content-Type': 'application/json' }, (opts && opts.headers) || {})
+    }));
+    if (!r.ok) throw new Error((await r.text()).slice(0, 200));
+    return r.status === 204 ? null : r.json().catch(() => null);
+  } finally { clearTimeout(t); }
+}
+function localAll() { try { return JSON.parse(sget('bcn_local') || 'null'); } catch (e) { return null; } }
+function localSave(a) { sset('bcn_local', JSON.stringify(a)); }
+function uid() { return 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+const store = {
+  async list() {
+    if (REMOTE) return sb('bcn_events?select=*&deleted_at=is.null&order=date_start.asc,time_start.asc.nullsfirst');
+    let a = localAll();
+    if (!a) { a = SEED.map(s => Object.assign({ id: uid(), date_end: null, place: null, memo: null, created_by: null, updated_by: null, updated_at: null, deleted_at: null }, s)); localSave(a); }
+    return a.filter(e => !e.deleted_at);
+  },
+  async insert(row) {
+    if (REMOTE) return sb('bcn_events', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(row) });
+    const a = localAll() || []; a.push(Object.assign({ id: uid(), updated_at: new Date().toISOString(), deleted_at: null }, row)); localSave(a);
+  },
+  async update(id, patch) {
+    if (REMOTE) return sb('bcn_events?id=eq.' + encodeURIComponent(id), { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(patch) });
+    const a = localAll() || []; const e = a.find(x => x.id === id); if (e) Object.assign(e, patch, { updated_at: new Date().toISOString() }); localSave(a);
+  }
+};
+
+/* ── 상태 ── */
+let events = [], lastJson = '', me = sget('bcn_me'), filter = new Set();
+if (me && !PEOPLE.includes(me)) me = null;
+const today = ymd(new Date());
+
+function setStatus(msg, err, retry) {
+  const s = $('status'); s.textContent = msg || ''; s.className = 'status' + (err ? ' err' : '');
+  if (retry) { const b = h('button', null, '다시 시도'); b.type = 'button'; b.onclick = load; s.append(' ', b); }
+}
+async function load() {
+  try {
+    const rows = await store.list();
+    const j = JSON.stringify(rows);
+    if (j !== lastJson) { lastJson = j; events = rows || []; render(); }
+    setStatus(REMOTE ? '' : '시험 모드: 저장소 연결 전이라 이 기기에서만 보여요.', !REMOTE);
+  } catch (e) {
+    setStatus('일정을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.', true, true);
+  }
+}
+
+/* ── 그리기 ── */
+function buildLights() {
+  const box = $('lights'); box.textContent = '';
+  const n = Math.ceil(window.innerWidth / 34) + 2, cols = PEOPLE.map(p => 'var(--c-' + p + ')');
+  for (let i = 0; i < n; i++) {
+    const b = document.createElement('i'), x = (i / (n - 1)) * 100;
+    b.style.left = 'calc(' + x + '% - 5px)';
+    b.style.setProperty('--bulb', cols[i % cols.length]);
+    b.style.animationDelay = (i % 7) * -0.45 + 's';
+    box.append(b);
+  }
+}
+function updateCounter() {
+  const c = $('counter'); let t;
+  if (today < FIRST) { const n = Math.round((new Date(FIRST) - new Date(today)) / 864e5); t = '여행까지 ' + n + '일'; }
+  else if (today <= LAST) { const n = Math.round((new Date(today) - new Date(FIRST)) / 864e5) + 1; t = '바르셀로나 ' + n + '일째'; }
+  else t = '다녀온 겨울';
+  c.textContent = t;
+}
+function toolbar() {
+  const tb = $('toolbar'); tb.textContent = '';
+  const all = h('button', 'chip', '전체'); all.type = 'button'; all.setAttribute('aria-pressed', filter.size === 0);
+  all.onclick = () => { filter.clear(); toolbar(); render(); }; tb.append(all);
+  PEOPLE.forEach(p => {
+    const b = h('button', 'chip'); b.type = 'button'; b.setAttribute('aria-pressed', filter.has(p));
+    const d = h('span', 'dot'); d.style.setProperty('--dot', dotColor(p)); b.append(d, document.createTextNode(p));
+    b.onclick = () => { filter.has(p) ? filter.delete(p) : filter.add(p); toolbar(); render(); };
+    tb.append(b);
+  });
+  const m = h('button', 'chip me-btn', me ? '나: ' + me : '나는 누구?'); m.type = 'button'; m.onclick = () => openMe(); tb.append(m);
+}
+function visible(e) {
+  if (!filter.size) return true;
+  return e.who.some(w => filter.has(OWNER[w] || w));
+}
+function evCard(e) {
+  const b = h('button', 'ev'); b.type = 'button';
+  const top = h('div', 'ev-top');
+  if (e.time_start) top.append(h('span', 'ev-time', e.time_start));
+  top.append(h('span', 'ev-title', e.title));
+  if (e.date_end && e.date_end !== e.date_start) top.append(h('span', 'ev-range', md(e.date_start) + '–' + md(e.date_end)));
+  b.append(top);
+  if (e.place) b.append(h('div', 'ev-place', e.place));
+  const who = h('div', 'ev-who');
+  WHO_ALL.filter(w => e.who.includes(w)).forEach(w => {
+    const s = h('span', PEOPLE.includes(w) ? '' : 'extra'); s.style.setProperty('--dot', dotColor(w));
+    if (PEOPLE.includes(w)) { const d = h('span', 'dot'); d.style.setProperty('--dot', dotColor(w)); s.append(d); }
+    s.append(document.createTextNode(w)); who.append(s);
+  });
+  b.append(who);
+  b.onclick = () => openSheet(e);
+  return b;
+}
+function render() {
+  const wrap = $('days'); wrap.textContent = '';
+  const lead = (dow(FIRST) + 6) % 7;                 // 월요일 시작 격자의 앞 빈칸
+  for (let i = 0; i < lead; i++) wrap.append(h('div', 'pad'));
+  let d = FIRST, n = 0;
+  while (d <= LAST) {
+    const sec = h('section', 'day'); sec.dataset.date = d;
+    const hol = HOLIDAYS[d];
+    if (d === today) sec.classList.add('today');
+    if (hol && hol[1] || dow(d) === 0) sec.classList.add('holiday');
+    const head = h('div', 'day-head');
+    head.append(h('div', 'dnum', String(+d.slice(8))), h('div', 'dmeta', (+d.slice(5, 7)) + '월 · ' + DOW[dow(d)]));
+    if (hol) head.append(h('div', 'tag', hol[0]));
+    const add = h('button', 'add-day', '+'); add.type = 'button';
+    add.setAttribute('aria-label', md(d).replace('/', '월 ') + '일에 일정 추가');
+    const dd = d; add.onclick = () => openSheet(null, dd); head.append(add);
+    const list = h('div', 'evs');
+    const items = events.filter(e => visible(e) && e.date_start <= d && (e.date_end || e.date_start) >= d)
+      .sort((a, b) => (a.time_start || '').localeCompare(b.time_start || '') || a.title.localeCompare(b.title));
+    if (items.length) items.forEach(e => list.append(evCard(e)));
+    else list.append(h('div', 'empty', filter.size ? '선택한 사람의 일정이 없어요' : '아직 일정이 없어요'));
+    sec.append(head, list); wrap.append(sec); d = addDays(d, 1); n++;
+  }
+  const tail = (7 - (lead + n) % 7) % 7;
+  for (let i = 0; i < tail; i++) wrap.append(h('div', 'pad'));
+}
+
+/* ── 일정 시트 ── */
+let editing = null, lastFocus = null;
+function pickWho(sel) {
+  const box = $('whoPick'); box.textContent = '';
+  WHO_ALL.forEach(w => {
+    if (w === EXTRA[0]) box.append(h('span', 'who-sep', '함께 나오는 이름'));
+    const b = h('button', 'chip'); b.type = 'button'; b.dataset.w = w; b.setAttribute('aria-pressed', sel.includes(w));
+    const d = h('span', 'dot'); d.style.setProperty('--dot', dotColor(w)); b.append(d, document.createTextNode(w));
+    b.onclick = () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
+    box.append(b);
+  });
+}
+function openSheet(e, date) {
+  editing = e; endAsk(); lastFocus = document.activeElement;
+  $('sheetTitle').textContent = e ? '일정 보기·고치기' : '일정 추가';
+  $('fTitle').value = e ? e.title : '';
+  $('fDate').value = e ? e.date_start : (date || (today >= FIRST && today <= LAST ? today : FIRST));
+  $('fEnd').value = e && e.date_end ? e.date_end : '';
+  $('fTime').value = e && e.time_start ? e.time_start : '';
+  $('fPlace').value = e && e.place ? e.place : '';
+  $('fMemo').value = e && e.memo ? e.memo : '';
+  pickWho(e ? e.who : (me ? [me] : []));
+  const meta = $('fMeta');
+  meta.textContent = e && e.updated_by ? '마지막으로 ' + e.updated_by + '님이 고쳤어요' : (e && e.created_by ? e.created_by + '님이 넣었어요' : '');
+  $('fErr').textContent = '';
+  $('fDel').hidden = !e;
+  $('sheetScrim').hidden = false;
+  if (!e) $('fTitle').focus();
+}
+function closeSheet() { $('sheetScrim').hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+async function saveSheet(ev) {
+  ev.preventDefault();
+  const title = $('fTitle').value.trim(), date = $('fDate').value, end = $('fEnd').value, time = $('fTime').value;
+  const who = [...$('whoPick').querySelectorAll('[aria-pressed="true"]')].map(b => b.dataset.w);
+  const err = $('fErr');
+  if (!title) { err.textContent = '제목을 적어 주세요.'; return; }
+  if (!who.length) { err.textContent = '누구의 일정인지 한 명 이상 골라 주세요.'; return; }
+  if (!date || date < FIRST || date > LAST) { err.textContent = '날짜는 12월 23일부터 1월 7일 사이로 골라 주세요.'; return; }
+  if (end && (end < date || end > LAST)) { err.textContent = '끝나는 날은 시작하는 날 이후, 1월 7일까지로 골라 주세요.'; return; }
+  const row = {
+    date_start: date, date_end: end && end !== date ? end : null, time_start: time || null, title,
+    who, place: $('fPlace').value.trim() || null, memo: $('fMemo').value.trim() || null, updated_by: me
+  };
+  if (editing) ask('이 일정을 수정할까요?', '네, 수정해요', false, () => doSave(row));
+  else doSave(row);
+}
+async function doSave(row) {
+  const btn = $('fSave'); btn.disabled = true; $('fErr').textContent = '';
+  try {
+    if (editing) await store.update(editing.id, row);
+    else await store.insert(Object.assign(row, { created_by: me }));
+    closeSheet(); await load();
+  } catch (e2) { $('fErr').textContent = '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.'; }
+  finally { btn.disabled = false; }
+}
+/* 고치기·지우기는 한 번 더 묻는다 */
+let askYes = null;
+function ask(msg, yesLabel, danger, fn) {
+  askYes = fn; $('confirmMsg').textContent = msg;
+  const y = $('confirmYes'); y.textContent = yesLabel; y.classList.toggle('danger', danger);
+  $('mainActions').hidden = true; $('confirmBar').hidden = false; y.focus();
+}
+function endAsk() { askYes = null; $('confirmBar').hidden = true; $('mainActions').hidden = false; }
+function deleteSheet() {
+  const e = editing;
+  ask('"' + e.title + '" 일정을 삭제할까요?', '네, 삭제해요', true, async () => {
+    try {
+      await store.update(e.id, { deleted_at: new Date().toISOString(), updated_by: me });
+      closeSheet(); await load();
+      showToast('일정을 지웠어요', async () => { await store.update(e.id, { deleted_at: null, updated_by: me }); await load(); });
+    } catch (e2) { endAsk(); $('fErr').textContent = '지우지 못했어요. 잠시 뒤 다시 눌러 주세요.'; }
+  });
+}
+let toastTimer;
+function showToast(msg, undo) {
+  $('toastMsg').textContent = msg; $('toast').hidden = false;
+  $('toastBtn').onclick = async () => { $('toast').hidden = true; try { await undo(); } catch (e) { setStatus('되돌리지 못했어요.', true); } };
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 9000);
+}
+
+/* ── 나는 누구 ── */
+function openMe() {
+  const g = $('meGrid'); g.textContent = '';
+  PEOPLE.forEach(p => {
+    const b = h('button', 'chip'); b.type = 'button'; b.setAttribute('aria-pressed', p === me);
+    const d = h('span', 'dot'); d.style.setProperty('--dot', dotColor(p)); b.append(d, document.createTextNode(p));
+    b.onclick = () => { me = p; sset('bcn_me', p); $('meScrim').hidden = true; toolbar(); };
+    g.append(b);
+  });
+  $('meScrim').hidden = false;
+}
+
+/* ── 시작 ── */
+$('sheet').addEventListener('submit', saveSheet);
+$('fCancel').onclick = closeSheet;
+$('fDel').onclick = deleteSheet;
+$('confirmNo').onclick = endAsk;
+$('confirmYes').onclick = () => { const f = askYes; if (f) f(); };
+$('fab').onclick = () => openSheet(null);
+$('meSkip').onclick = () => { $('meScrim').hidden = true; sset('bcn_me_skip', '1'); };
+$('sheetScrim').addEventListener('click', e => { if (e.target === $('sheetScrim')) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('sheetScrim').hidden) closeSheet(); else if (!$('meScrim').hidden) $('meScrim').hidden = true; } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+$('ver').textContent = VERSION;
+buildLights(); let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(buildLights, 200); });
+updateCounter(); toolbar(); render();
+setStatus('불러오는 중이에요…');
+load().then(() => {
+  const t = document.querySelector('.day.today'); if (t && window.innerWidth < 900) t.scrollIntoView({ block: 'start' });
+});
+setInterval(() => { if (!document.hidden && $('sheetScrim').hidden) load(); }, 8000);
+if (!me && !sget('bcn_me_skip')) openMe();
+</script>
+</body>
+</html>
