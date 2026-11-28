@@ -216,8 +216,11 @@ textarea { min-height: 76px; resize: vertical; }
 .sky-sun { top: 62px; right: 78px; width: 56px; height: 56px; border-radius: 50%;
   background: radial-gradient(circle, #fff6b8 0 45%, #ffd24d 46% 100%);
   box-shadow: 0 0 0 10px rgba(255,214,90,.28), 0 0 46px 20px rgba(255,205,70,.55); animation: glow 5s ease-in-out infinite; }
-.sky-moon { top: 66px; right: 84px; width: 44px; height: 44px; border-radius: 50%;
-  box-shadow: inset -13px -5px 0 0 #f4efe4, 0 0 26px 4px rgba(244,239,228,.25); }
+.sky-moon { top: 66px; right: 84px; width: 44px; height: 44px; filter: drop-shadow(0 0 10px rgba(244,239,228,.35)); }
+.sky-moon svg { display: block; width: 100%; height: 100%; }
+.moon-dark { fill: rgba(244,239,228,.1); }
+.moon-lit { fill: #f4efe4; }
+.moon-flip svg { transform: scaleX(-1); }
 .cloud { height: 22px; width: 90px; border-radius: 22px; background: rgba(255,255,255,.92); filter: blur(.3px); animation: drift 70s linear infinite; }
 .cloud::before, .cloud::after { content: ""; position: absolute; background: inherit; border-radius: 50%; }
 .cloud::before { width: 38px; height: 38px; left: 14px; top: -18px; }
@@ -308,7 +311,7 @@ textarea { min-height: 76px; resize: vertical; }
 
 <script>
 'use strict';
-const VERSION = 'v10';
+const VERSION = 'v11';
 /* 저장소 연결값. 비워 두면 이 기기에서만 보이는 시험 모드로 돈다. 공개 키(anon)는 화면에 들어가도 되는 값이다. */
 const CFG = { url: 'https://zoyufmawgmjzltykhbdl.supabase.co', key: 'sb_publishable_0Blcnfa2_UnzeZ2zNx6K6g_MD2sODTc' };
 
@@ -592,6 +595,17 @@ $('meSkip').onclick = () => { $('meScrim').hidden = true; sset('bcn_me_skip', '1
 $('sheetScrim').addEventListener('click', e => { if (e.target === $('sheetScrim')) closeSheet(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('sheetScrim').hidden) closeSheet(); else if (!$('meScrim').hidden) $('meScrim').hidden = true; } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+// 오늘의 달 모양: 2000-01-06 18:14 UTC 의 삭(新月)을 기준으로 삭망월 29.53059일 주기를 계산한다(오차 하루 안팎).
+function drawMoon(d) {
+  const p = ((((d.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 86400000) / 29.530588853) % 1 + 1) % 1;
+  const c = Math.cos(2 * Math.PI * p), rx = (20 * Math.abs(c)).toFixed(2);
+  const lit = '<path class="moon-lit" d="M22 2A20 20 0 0 1 22 42A' + rx + ' 20 0 0 ' + (c < 0 ? 1 : 0) + ' 22 2z"/>';
+  const el = document.querySelector('.sky-moon');
+  el.innerHTML = '<svg viewBox="0 0 44 44"><circle class="moon-dark" cx="22" cy="22" r="20"/>' + lit + '</svg>';
+  el.classList.toggle('moon-flip', p >= 0.5);
+  el.dataset.phase = p.toFixed(3);
+}
+drawMoon(new Date());
 function applyMode(m) {
   document.documentElement.dataset.mode = m;
   const b = $('modeBtn'); b.setAttribute('aria-label', m === 'night' ? '낮 모드로 바꾸기' : '밤 모드로 바꾸기');
