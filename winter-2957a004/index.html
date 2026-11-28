@@ -216,10 +216,10 @@ textarea { min-height: 76px; resize: vertical; }
 .sky-sun { top: 62px; right: 78px; width: 56px; height: 56px; border-radius: 50%;
   background: radial-gradient(circle, #fff6b8 0 45%, #ffd24d 46% 100%);
   box-shadow: 0 0 0 10px rgba(255,214,90,.28), 0 0 46px 20px rgba(255,205,70,.55); animation: glow 5s ease-in-out infinite; }
-.sky-moon { top: 66px; right: 84px; width: 44px; height: 44px; filter: drop-shadow(0 0 10px rgba(244,239,228,.35)); }
+.sky-moon { top: 66px; right: 84px; width: 44px; height: 44px; filter: drop-shadow(0 0 10px rgba(255,214,110,.4)); }
 .sky-moon svg { display: block; width: 100%; height: 100%; }
-.moon-dark { fill: rgba(244,239,228,.1); }
-.moon-lit { fill: #f4efe4; }
+.moon-dark { fill: rgba(255,226,140,.1); }
+.moon-lit { fill: #f7e08f; }
 .moon-flip svg { transform: scaleX(-1); }
 .cloud { height: 22px; width: 90px; border-radius: 22px; background: rgba(255,255,255,.92); filter: blur(.3px); animation: drift 70s linear infinite; }
 .cloud::before, .cloud::after { content: ""; position: absolute; background: inherit; border-radius: 50%; }
@@ -311,7 +311,7 @@ textarea { min-height: 76px; resize: vertical; }
 
 <script>
 'use strict';
-const VERSION = 'v12';
+const VERSION = 'v13';
 /* 저장소 연결값. 비워 두면 이 기기에서만 보이는 시험 모드로 돈다. 공개 키(anon)는 화면에 들어가도 되는 값이다. */
 const CFG = { url: 'https://zoyufmawgmjzltykhbdl.supabase.co', key: 'sb_publishable_0Blcnfa2_UnzeZ2zNx6K6g_MD2sODTc' };
 
