@@ -139,6 +139,11 @@ h1 span { color: var(--gold); }
 .ev-who { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12.5px; }
 .ev-who span { display: inline-flex; align-items: center; gap: 5px; }
 .ev-who .dot { width: 8px; height: 8px; }
+.ev.minor { padding: 3px 8px; gap: 0; background: transparent; border-style: dashed; min-height: 24px; }
+.ev.minor .ev-top { gap: 5px; }
+.ev.minor .ev-title { font-size: 7.5px; font-weight: 500; line-height: 1.4; }
+.ev.minor .ev-time, .ev.minor .ev-range, .ev.minor .ev-place { font-size: 6.5px; line-height: 1.4; }
+.ev.minor .ev-who { gap: 2px 6px; }
 .ev-who .extra { border: 1px dashed var(--dot); border-radius: 999px; padding: 0 4px; font-size: 6px; line-height: 1.5; gap: 0; } /* 다섯 명이 아닌 이름은 글씨를 절반 아래로 */
 
 @media (min-width: 900px) {
@@ -269,7 +274,7 @@ textarea { min-height: 76px; resize: vertical; }
 
 <script>
 'use strict';
-const VERSION = 'v6';
+const VERSION = 'v7';
 /* 저장소 연결값. 비워 두면 이 기기에서만 보이는 시험 모드로 돈다. 공개 키(anon)는 화면에 들어가도 되는 값이다. */
 const CFG = { url: 'https://zoyufmawgmjzltykhbdl.supabase.co', key: 'sb_publishable_0Blcnfa2_UnzeZ2zNx6K6g_MD2sODTc' };
 
@@ -403,8 +408,9 @@ function visible(e) {
   if (filter.has('가족들') && e.who.some(w => FAMILY.includes(w))) return true;
   return e.who.some(w => (OWNER[w] || [w]).some(o => filter.has(o)));
 }
+const isMinor = e => !e.who.some(w => PEOPLE.includes(w));   // 다섯 명이 한 명도 없는 일정(가족·강아지·직책만)은 작게
 function evCard(e) {
-  const b = h('button', 'ev'); b.type = 'button';
+  const b = h('button', isMinor(e) ? 'ev minor' : 'ev'); b.type = 'button';
   const top = h('div', 'ev-top');
   if (e.time_start) top.append(h('span', 'ev-time', e.time_start));
   top.append(h('span', 'ev-title', e.title));
@@ -439,7 +445,7 @@ function render() {
     const dd = d; add.onclick = () => openSheet(null, dd); head.append(add);
     const list = h('div', 'evs');
     const items = events.filter(e => visible(e) && e.date_start <= d && (e.date_end || e.date_start) >= d)
-      .sort((a, b) => (a.time_start || '').localeCompare(b.time_start || '') || a.title.localeCompare(b.title));
+      .sort((a, b) => (isMinor(a) - isMinor(b)) || (a.time_start || '').localeCompare(b.time_start || '') || a.title.localeCompare(b.title));
     if (items.length) items.forEach(e => list.append(evCard(e)));
     else list.append(h('div', 'empty', filter.size ? '선택한 사람의 일정이 없어요' : '아직 일정이 없어요'));
     sec.append(head, list); wrap.append(sec); d = addDays(d, 1); n++;
