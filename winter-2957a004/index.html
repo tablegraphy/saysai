@@ -25,7 +25,7 @@
   --pine: #3a9d74;
   --on-accent: #1b1405;
   --shadow: 0 10px 30px rgba(0,0,0,.35);
-  --c-희진: #ff6b70; --c-병진: #6fa0ff; --c-명주: #f5b83d; --c-주환: #4ed397; --c-하나: #b79bff; --c-쇼코: #d9b99b;
+  --c-희진: #ff6b70; --c-병진: #6fa0ff; --c-명주: #f5b83d; --c-주환: #4ed397; --c-하나: #b79bff; --c-가족: #cfe0f2;
   --f-serif: "Noto Serif KR", "Nanum Myeongjo", serif;
   --f-sans: "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
   color-scheme: dark;
@@ -269,16 +269,16 @@ textarea { min-height: 76px; resize: vertical; }
 
 <script>
 'use strict';
-const VERSION = 'v4';
+const VERSION = 'v6';
 /* 저장소 연결값. 비워 두면 이 기기에서만 보이는 시험 모드로 돈다. 공개 키(anon)는 화면에 들어가도 되는 값이다. */
 const CFG = { url: 'https://zoyufmawgmjzltykhbdl.supabase.co', key: 'sb_publishable_0Blcnfa2_UnzeZ2zNx6K6g_MD2sODTc' };
 
 const PEOPLE = ['희진', '병진', '명주', '주환', '하나'];
-const FAMILY = ['이제', '앙이', '쇼코', '도시락'];                      // '가족들' 탭에 묶이는 이름
+const FAMILY = ['이제', '앙이', '쇼코', '흥이', '봄이', '도시락'];                      // '가족들' 탭에 묶이는 이름
 const ROLE = ['사무총장'];                                            // 명주의 직책
 const EXTRA = [...FAMILY, ...ROLE];                                   // 다섯 명이 아닌, 일정에 함께 나오는 이름
 const WHO_ALL = [...PEOPLE, ...EXTRA];
-const OWNER = { 이제: ['명주'], 앙이: ['명주'], 사무총장: ['명주'], 도시락: ['병진'], 쇼코: ['병진', '희진'] };  // '사람별 보기'에서 어느 사람 쪽에 속하는지(쇼코=병진·희진 부부의 강아지)
+const OWNER = { 이제: ['명주'], 앙이: ['명주'], 사무총장: ['명주'], 도시락: ['병진'], 쇼코: ['병진', '희진'], 흥이: ['주환', '하나'], 봄이: ['명주'] };  // '사람별 보기'에서 어느 사람 쪽에 속하는지(쇼코=병진·희진 부부의 강아지)
 const FIRST = '2026-12-23', LAST = '2027-01-07';
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
 const HOLIDAYS = {
@@ -308,7 +308,7 @@ function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padSta
 function addDays(s, n) { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 function dow(s) { return new Date(s + 'T00:00:00Z').getUTCDay(); }
 function md(s) { return (+s.slice(5, 7)) + '/' + (+s.slice(8, 10)); }
-function dotColor(w) { return w === '쇼코' ? 'var(--c-쇼코)' : 'var(--c-' + (OWNER[w] ? OWNER[w][0] : w) + ')'; }  // 쇼코는 두 분 중 한 색이 아닌 자기 색
+function dotColor(w) { return FAMILY.includes(w) ? 'var(--c-가족)' : 'var(--c-' + (OWNER[w] ? OWNER[w][0] : w) + ')'; }  // 가족들(강아지 포함)은 사람과 다른 한 가지 색, 사무총장은 명주 색
 function nowLabel() { const d = new Date(); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 
 /* ── 저장소: 연결값이 있으면 Supabase, 없으면 이 기기 시험 모드 ── */
