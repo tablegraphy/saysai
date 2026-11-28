@@ -93,7 +93,7 @@ h1 span { color: var(--gold); }
   background: var(--garnet); color: #fff; font-weight: 700; font-size: 14px;
 }
 .hero-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-.me-link { min-height: 34px; padding: 0 4px; border: 0; background: none; color: var(--muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.me-link { margin-left: auto; min-height: 34px; padding: 0 4px; border: 0; background: none; color: var(--muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .toolbar { display: flex; flex-wrap: nowrap; gap: 2px; align-items: center; margin: 12px -5px 0; padding: 0; overflow-x: auto; scrollbar-width: none; }
 .toolbar::-webkit-scrollbar { display: none; }
 .toolbar .chip { flex: none; min-height: 34px; padding: 0 5px; gap: 4px; font-size: 13px; font-weight: 600; border: 0; background: transparent; color: var(--ink); }
@@ -116,6 +116,9 @@ h1 span { color: var(--gold); }
 .dow-row { display: none; }
 .days { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
 .pad { display: none; }
+.prep { margin-top: 14px; }
+.prep-title { margin: 0 0 4px; font: 700 20px/1.2 var(--f-serif); color: var(--ink); }
+.prep + .dow-row { margin-top: 18px; }
 .day {
   display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; padding: 14px 14px 14px 10px;
   background: var(--surface); border: 1px solid var(--line); border-radius: 14px; scroll-margin-top: 12px;
@@ -267,6 +270,7 @@ textarea { min-height: 76px; resize: vertical; }
 </header>
 
 <main class="wrap">
+  <section class="prep" id="prep" hidden aria-label="사전 준비"><h2 class="prep-title">사전 준비</h2><div class="days prep-list" id="prepList"></div></section>
   <div class="dow-row" aria-hidden="true"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span><span>일</span></div>
   <div class="days" id="days"></div>
   <p class="foot">누구든 일정을 추가하고 수정할 수 있어요. · <span id="ver"></span></p>
@@ -280,8 +284,8 @@ textarea { min-height: 76px; resize: vertical; }
     <div class="field"><label for="fTitle">제목 <span class="req">*</span></label><input id="fTitle" type="text" maxlength="80" autocomplete="off"></div>
     <div class="field"><span class="lab" id="whoLab">누구 <span class="req">*</span></span><div class="who-pick" id="whoPick" role="group" aria-labelledby="whoLab"></div></div>
     <div class="row2">
-      <div class="field"><label for="fDate">날짜 <span class="req">*</span></label><input id="fDate" type="date" min="2026-12-23" max="2027-01-07"></div>
-      <div class="field"><label for="fEnd">끝나는 날 (여러 날일 때)</label><input id="fEnd" type="date" min="2026-12-23" max="2027-01-07"></div>
+      <div class="field"><label for="fDate">날짜 <span class="req">*</span></label><input id="fDate" type="date" min="2026-12-01" max="2027-01-07"></div>
+      <div class="field"><label for="fEnd">끝나는 날 (여러 날일 때)</label><input id="fEnd" type="date" min="2026-12-01" max="2027-01-07"></div>
     </div>
     <div class="field"><label for="fTime">시간 (바르셀로나 시각)</label><input id="fTime" type="time"></div>
     <div class="field"><label for="fPlace">장소</label><input id="fPlace" type="text" maxlength="80" autocomplete="off"></div>
@@ -316,7 +320,7 @@ textarea { min-height: 76px; resize: vertical; }
 
 <script>
 'use strict';
-const VERSION = 'v15';
+const VERSION = 'v16';
 /* 저장소 연결값. 비워 두면 이 기기에서만 보이는 시험 모드로 돈다. 공개 키(anon)는 화면에 들어가도 되는 값이다. */
 const CFG = { url: 'https://zoyufmawgmjzltykhbdl.supabase.co', key: 'sb_publishable_0Blcnfa2_UnzeZ2zNx6K6g_MD2sODTc' };
 
@@ -326,7 +330,7 @@ const ROLE = ['사무총장'];                                            // 명
 const EXTRA = [...FAMILY, ...ROLE];                                   // 다섯 명이 아닌, 일정에 함께 나오는 이름
 const WHO_ALL = [...PEOPLE, ...EXTRA];
 const OWNER = { 이제: ['명주'], 앙이: ['명주'], 사무총장: ['명주'], 도시락: ['병진'], 쇼코: ['병진', '희진'], 흥이: ['주환', '하나'], 봄이: ['명주'] };  // '사람별 보기'에서 어느 사람 쪽에 속하는지(쇼코=병진·희진 부부의 강아지)
-const FIRST = '2026-12-23', LAST = '2027-01-07';
+const FIRST = '2026-12-23', LAST = '2027-01-07', PREP = '2026-12-01';   // PREP~FIRST 전날: 사전 준비(일정 있는 날만 표시)
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
 const HOLIDAYS = {
   '2026-12-24': ['크리스마스 이브', false], '2026-12-25': ['크리스마스 · 공휴일', true],
@@ -443,7 +447,7 @@ function toolbar() {
   tab('전체', null, null, () => { filter.clear(); toolbar(); render(); });
   PEOPLE.forEach(p => tab(p, p, dotColor(p), () => { filter.has(p) ? filter.delete(p) : filter.add(p); toolbar(); render(); }));
   tab('가족들', '가족들', 'var(--c-가족)', () => { filter.has('가족들') ? filter.delete('가족들') : filter.add('가족들'); toolbar(); render(); });
-  const m = $('meBtn'); m.textContent = me ? '나: ' + me + ' · 바꾸기' : '나는 누구?'; m.onclick = () => openMe();
+  const m = $('meBtn'); m.textContent = me || '나는 누구?'; m.setAttribute('aria-label', me ? '내 이름 ' + me + ' (눌러서 바꾸기)' : '내 이름 고르기'); m.onclick = () => openMe();
 }
 function visible(e) {
   if (!filter.size) return true;
@@ -469,30 +473,39 @@ function evCard(e) {
   b.onclick = () => openSheet(e);
   return b;
 }
+function dayEl(d) {
+  const sec = h('section', 'day'); sec.dataset.date = d;
+  const hol = HOLIDAYS[d];
+  if (d === today) sec.classList.add('today');
+  if (hol && hol[1] || dow(d) === 0) sec.classList.add('holiday');
+  const head = h('div', 'day-head');
+  head.append(h('div', 'dnum', String(+d.slice(8))), h('div', 'dmeta', (+d.slice(5, 7)) + '월 · ' + DOW[dow(d)]));
+  if (hol) head.append(h('div', 'tag', hol[0]));
+  const add = h('button', 'add-day', '+'); add.type = 'button';
+  add.setAttribute('aria-label', md(d).replace('/', '월 ') + '일에 일정 추가');
+  add.onclick = () => openSheet(null, d); head.append(add);
+  const list = h('div', 'evs');
+  const items = events.filter(e => visible(e) && e.date_start <= d && (e.date_end || e.date_start) >= d)
+    .sort((a, b) => (isMinor(a) - isMinor(b)) || (a.time_start || '').localeCompare(b.time_start || '') || a.title.localeCompare(b.title));
+  if (items.length) items.forEach(e => list.append(evCard(e)));
+  else list.append(h('div', 'empty', filter.size ? '선택한 사람의 일정이 없어요' : '아직 일정이 없어요'));
+  sec.append(head, list);
+  return { sec, count: items.length };
+}
 function render() {
+  // 사전 준비(12/1~12/22): 일정이 있는 날만
+  const pl = $('prepList'); pl.textContent = '';
+  for (let d = PREP; d < FIRST; d = addDays(d, 1)) { const x = dayEl(d); if (x.count) pl.append(x.sec); }
+  $('prep').hidden = !pl.children.length;
   const wrap = $('days'); wrap.textContent = '';
-  const lead = (dow(FIRST) + 6) % 7;                 // 월요일 시작 격자의 앞 빈칸
+  const filtering = filter.size > 0;                  // 사람을 고르면 그 사람 일정이 없는 날은 숨기고 빈칸도 만들지 않는다
+  document.querySelector('.dow-row').hidden = filtering;   // 빈칸이 없어지면 요일 머리글과 열이 안 맞으므로 숨김
+  const lead = filtering ? 0 : (dow(FIRST) + 6) % 7;  // 월요일 시작 격자의 앞 빈칸
   for (let i = 0; i < lead; i++) wrap.append(h('div', 'pad'));
   let d = FIRST, n = 0;
-  while (d <= LAST) {
-    const sec = h('section', 'day'); sec.dataset.date = d;
-    const hol = HOLIDAYS[d];
-    if (d === today) sec.classList.add('today');
-    if (hol && hol[1] || dow(d) === 0) sec.classList.add('holiday');
-    const head = h('div', 'day-head');
-    head.append(h('div', 'dnum', String(+d.slice(8))), h('div', 'dmeta', (+d.slice(5, 7)) + '월 · ' + DOW[dow(d)]));
-    if (hol) head.append(h('div', 'tag', hol[0]));
-    const add = h('button', 'add-day', '+'); add.type = 'button';
-    add.setAttribute('aria-label', md(d).replace('/', '월 ') + '일에 일정 추가');
-    const dd = d; add.onclick = () => openSheet(null, dd); head.append(add);
-    const list = h('div', 'evs');
-    const items = events.filter(e => visible(e) && e.date_start <= d && (e.date_end || e.date_start) >= d)
-      .sort((a, b) => (isMinor(a) - isMinor(b)) || (a.time_start || '').localeCompare(b.time_start || '') || a.title.localeCompare(b.title));
-    if (items.length) items.forEach(e => list.append(evCard(e)));
-    else list.append(h('div', 'empty', filter.size ? '선택한 사람의 일정이 없어요' : '아직 일정이 없어요'));
-    sec.append(head, list); wrap.append(sec); d = addDays(d, 1); n++;
-  }
-  const tail = (7 - (lead + n) % 7) % 7;
+  while (d <= LAST) { const x = dayEl(d); if (!filtering || x.count) { wrap.append(x.sec); n++; } d = addDays(d, 1); }
+  if (filtering && !n && $('prep').hidden) wrap.append(h('div', 'empty', '선택한 사람의 일정이 없어요'));
+  const tail = filtering ? 0 : (7 - (lead + n) % 7) % 7;
   for (let i = 0; i < tail; i++) wrap.append(h('div', 'pad'));
 }
 
@@ -534,7 +547,7 @@ async function saveSheet(ev) {
   const err = $('fErr');
   if (!title) { err.textContent = '제목을 적어 주세요.'; return; }
   if (!who.length) { err.textContent = '누구의 일정인지 한 명 이상 골라 주세요.'; return; }
-  if (!date || date < FIRST || date > LAST) { err.textContent = '날짜는 12월 23일부터 1월 7일 사이로 골라 주세요.'; return; }
+  if (!date || date < PREP || date > LAST) { err.textContent = '날짜는 12월 1일부터 1월 7일 사이로 골라 주세요.'; return; }
   if (end && (end < date || end > LAST)) { err.textContent = '끝나는 날은 시작하는 날 이후, 1월 7일까지로 골라 주세요.'; return; }
   const row = {
     date_start: date, date_end: end && end !== date ? end : null, time_start: time || null, title,
