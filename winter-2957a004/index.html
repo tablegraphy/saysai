@@ -137,7 +137,7 @@ h1 span { color: var(--gold); }
 .ev-who { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12.5px; }
 .ev-who span { display: inline-flex; align-items: center; gap: 5px; }
 .ev-who .dot { width: 8px; height: 8px; }
-.ev-who .extra { border: 1px dashed var(--dot); border-radius: 999px; padding: 0 8px; }
+.ev-who .extra { border: 1px dashed var(--dot); border-radius: 999px; padding: 0 4px; font-size: 6px; line-height: 1.5; gap: 0; } /* 다섯 명이 아닌 이름은 글씨를 절반 아래로 */
 
 @media (min-width: 900px) {
   .dow-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; margin-top: 20px; color: var(--muted); font-size: 12px; letter-spacing: .1em; text-align: center; }
@@ -175,6 +175,8 @@ input[type=text], input[type=date], input[type=time], textarea {
 textarea { min-height: 76px; resize: vertical; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .who-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.who-pick .chip.sm { font-size: 7px; min-height: 30px; padding: 2px 9px; gap: 4px; }
+.who-pick .chip.sm .dot { width: 6px; height: 6px; }
 .who-sep { flex-basis: 100%; font-size: 12px; color: var(--muted); margin-top: 4px; }
 .meta { font-size: 12px; color: var(--muted); margin: -4px 0 12px; }
 .actions { display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
@@ -265,14 +267,14 @@ textarea { min-height: 76px; resize: vertical; }
 
 <script>
 'use strict';
-const VERSION = 'v2';
+const VERSION = 'v3';
 /* 저장소 연결값. 비워 두면 이 기기에서만 보이는 시험 모드로 돈다. 공개 키(anon)는 화면에 들어가도 되는 값이다. */
 const CFG = { url: 'https://zoyufmawgmjzltykhbdl.supabase.co', key: 'sb_publishable_0Blcnfa2_UnzeZ2zNx6K6g_MD2sODTc' };
 
 const PEOPLE = ['희진', '병진', '명주', '주환', '하나'];
 const EXTRA = ['이제', '앙이', '쇼코', '도시락', '사무총장'];           // 사람은 아니지만 일정에 함께 나오는 이름
 const WHO_ALL = [...PEOPLE, ...EXTRA];
-const OWNER = { 이제: '명주', 앙이: '명주', 사무총장: '명주', 도시락: '병진' };  // 색과 '사람별 보기'에서 어느 쪽에 속하는지(쇼코는 정해지지 않음)
+const OWNER = { 이제: ['명주'], 앙이: ['명주'], 사무총장: ['명주'], 도시락: ['병진'], 쇼코: ['병진', '희진'] };  // '사람별 보기'에서 어느 사람 쪽에 속하는지(쇼코=병진·희진 부부의 강아지)
 const FIRST = '2026-12-23', LAST = '2027-01-07';
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
 const HOLIDAYS = {
@@ -302,7 +304,7 @@ function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padSta
 function addDays(s, n) { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 function dow(s) { return new Date(s + 'T00:00:00Z').getUTCDay(); }
 function md(s) { return (+s.slice(5, 7)) + '/' + (+s.slice(8, 10)); }
-function dotColor(w) { return 'var(--c-' + (OWNER[w] || w) + ')'; }
+function dotColor(w) { return w === '쇼코' ? 'var(--c-쇼코)' : 'var(--c-' + (OWNER[w] ? OWNER[w][0] : w) + ')'; }  // 쇼코는 두 분 중 한 색이 아닌 자기 색
 function nowLabel() { const d = new Date(); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 
 /* ── 저장소: 연결값이 있으면 Supabase, 없으면 이 기기 시험 모드 ── */
@@ -391,7 +393,7 @@ function toolbar() {
 }
 function visible(e) {
   if (!filter.size) return true;
-  return e.who.some(w => filter.has(OWNER[w] || w));
+  return e.who.some(w => (OWNER[w] || [w]).some(o => filter.has(o)));
 }
 function evCard(e) {
   const b = h('button', 'ev'); b.type = 'button';
@@ -444,7 +446,7 @@ function pickWho(sel) {
   const box = $('whoPick'); box.textContent = '';
   WHO_ALL.forEach(w => {
     if (w === EXTRA[0]) box.append(h('span', 'who-sep', '함께 나오는 이름'));
-    const b = h('button', 'chip'); b.type = 'button'; b.dataset.w = w; b.setAttribute('aria-pressed', sel.includes(w));
+    const b = h('button', EXTRA.includes(w) ? 'chip sm' : 'chip'); b.type = 'button'; b.dataset.w = w; b.setAttribute('aria-pressed', sel.includes(w));
     const d = h('span', 'dot'); d.style.setProperty('--dot', dotColor(w)); b.append(d, document.createTextNode(w));
     b.onclick = () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
     box.append(b);
