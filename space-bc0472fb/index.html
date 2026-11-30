@@ -34,7 +34,8 @@ svg{display:block;width:100%;height:auto;margin-top:12px}
 .rental{margin-top:22px;padding:14px 16px;border:1.5px dashed var(--line);border-radius:14px;color:var(--mute);font-size:14px}
 .chair{fill:var(--yellow);stroke:#363636;stroke-width:2.5}
 .chairBack{fill:#363636}
-.tbl{fill:#f1ece0;stroke:#363636;stroke-width:3}.seam{stroke:#bbb39d;stroke-width:3}
+.tbl{fill:#f1ece0;stroke:#363636;stroke-width:3}.arrow{font-size:44px;fill:#9c9786;text-anchor:middle;dominant-baseline:middle}
+.seam{stroke:#bbb39d;stroke-width:3}
 .tlabel{fill:#363636;font-size:32px;text-anchor:middle;dominant-baseline:middle}
 .lab{font-size:36px;fill:#5a574f;text-anchor:middle;dominant-baseline:middle;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
 .lab.small{font-size:30px;fill:var(--mute)}
@@ -125,15 +126,18 @@ function plan(layout){
   g += text(930,526,"폴딩 도어 (테라스로 나가요)","lab small",12);
   g += '<line x1="'+S.door.x+'" y1="'+S.door.y1+'" x2="'+S.door.x+'" y2="'+S.door.y2+'" stroke="#fff" stroke-width="14"/>';
   // 계단
+  var w = S.well;
+  g += '<rect x="'+w.x+'" y="'+w.y+'" width="'+w.w+'" height="'+w.h+'" fill="url(#hatch)" stroke="#9c9786" stroke-width="2.5" stroke-dasharray="10 7"/>';
   S.stairs.forEach(function(st){
     g += '<rect x="'+st.x+'" y="'+st.y+'" width="'+st.w+'" height="'+st.h+'" fill="#f4f1e6" stroke="#363636" stroke-width="3"/>';
     for(var i=1;i<st.treads;i++){
       if(st.dir==="x"){ var x=st.x+i*st.w/st.treads; g += '<line x1="'+x+'" x2="'+x+'" y1="'+st.y+'" y2="'+(st.y+st.h)+'" stroke="#b9b49f" stroke-width="2.5"/>'; }
       else { var y=st.y+i*st.h/st.treads; g += '<line x1="'+st.x+'" x2="'+(st.x+st.w)+'" y1="'+y+'" y2="'+y+'" stroke="#b9b49f" stroke-width="2.5"/>'; }
     }
+    g += text(st.x+st.w/2, st.y+st.h/2, st.arrow, "arrow");
   });
-  g += '<polyline points="330,1120 860,1120 860,1292 565,1292 565,1660" fill="none" stroke="#8ec1d9" stroke-width="8" stroke-linejoin="round"/>';
-  var sl = S.stairLabel; g += text(sl.x, sl.y-14, sl.title,"lab") + text(sl.x, sl.y+30, sl.sub,"lab xs");
+  g += '<polyline points="'+S.railing+'" fill="none" stroke="#8ec1d9" stroke-width="8" stroke-linejoin="round"/>';
+  var sl = S.stairLabel; g += text(sl.x, sl.y-14, sl.title,"lab") + text(sl.x, sl.y+26, sl.sub[0],"lab xs") + text(sl.x, sl.y+58, sl.sub[1],"lab xs");
   // 원래 있는 것
   S.fixed.forEach(function(f){
     g += '<rect x="'+f.x+'" y="'+f.y+'" width="'+f.w+'" height="'+f.h+'" fill="#e4e0d3" stroke="#a9a592" stroke-width="2.5" rx="4"/>';
@@ -153,7 +157,7 @@ function plan(layout){
   g += '<line x1="150" x2="'+(150+100*K)+'" y1="1735" y2="1735" stroke="#363636" stroke-width="5"/><line x1="150" x2="150" y1="1720" y2="1750" stroke="#363636" stroke-width="5"/><line x1="'+(150+100*K)+'" x2="'+(150+100*K)+'" y1="1720" y2="1750" stroke="#363636" stroke-width="5"/>';
   g += text(150+50*K, 1700, "1m", "lab xs");
   $("plan").setAttribute("viewBox", S.view.join(" "));
-  $("plan").innerHTML = g;
+  $("plan").innerHTML = '<defs><pattern id="hatch" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="22" height="22" fill="#fff"/><line x1="0" y1="0" x2="0" y2="22" stroke="#e1dcc9" stroke-width="9"/></pattern></defs>' + g;
   return seats;
 }
 
