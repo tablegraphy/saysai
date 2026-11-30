@@ -30,15 +30,15 @@ button.num{min-width:52px;padding:0 14px}
 svg{display:block;width:100%;height:auto;margin-top:12px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12px;color:var(--mute)}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px}
-.sw-table{background:#3f3f3f}.sw-chair{background:#dac04a}.sw-fixed{background:#d9d6cf}.sw-void{background:repeating-linear-gradient(45deg,#e9e4d4 0 3px,#fff 3px 6px);border:1px dashed #aaa}
+.sw-table{background:#f1ece0;border:1.5px solid #363636}.sw-chair{background:#dac04a;border:1.5px solid #363636}.sw-fixed{background:#d9d6cf}.sw-void{background:repeating-linear-gradient(45deg,#e9e4d4 0 3px,#fff 3px 6px);border:1px dashed #aaa}
 .rental{margin-top:22px;padding:14px 16px;border:1.5px dashed var(--line);border-radius:14px;color:var(--mute);font-size:14px}
-.chair{fill:var(--yellow);stroke:var(--yellowDeep);stroke-width:1.5}
-.chairBack{fill:var(--yellowDeep)}
-.tbl{fill:var(--table)}
-.tlabel{fill:#fff;font-size:19px;text-anchor:middle;dominant-baseline:middle}
-.lab{font-size:24px;fill:#5a574f;text-anchor:middle;dominant-baseline:middle;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
-.lab.small{font-size:21px;fill:var(--mute)}
-.lab.xs{font-size:17px;fill:var(--mute)}
+.chair{fill:var(--yellow);stroke:#363636;stroke-width:2.5}
+.chairBack{fill:#363636}
+.tbl{fill:#f1ece0;stroke:#363636;stroke-width:3}.seam{stroke:#bbb39d;stroke-width:3}
+.tlabel{fill:#363636;font-size:32px;text-anchor:middle;dominant-baseline:middle}
+.lab{font-size:36px;fill:#5a574f;text-anchor:middle;dominant-baseline:middle;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+.lab.small{font-size:30px;fill:var(--mute)}
+.lab.xs{font-size:26px;fill:var(--mute)}
 @media (max-width:480px){h1{font-size:23px}.wrap{padding-top:20px}}
 </style>
 </head>
@@ -61,12 +61,12 @@ svg{display:block;width:100%;height:auto;margin-top:12px}
     <h2 id="sumTitle">대화형 · 6명</h2>
     <p id="sumNote"></p>
     <span class="tag" id="sumTag"></span>
-    <svg id="plan" viewBox="-460 -180 690 800" role="img" aria-label="공간 평면도"></svg>
+    <svg id="plan" viewBox="60 200 1660 1560" role="img" aria-label="공간 평면도"></svg>
     <div class="legend">
       <span><i class="sw-table"></i>테이블</span>
       <span><i class="sw-chair"></i>의자</span>
       <span><i class="sw-fixed"></i>원래 있는 것</span>
-      <span><i class="sw-void"></i>계단 구멍</span>
+      <span><i class="sw-void"></i>계단</span>
     </div>
     <p class="note" id="stock"></p>
   </div>
@@ -86,102 +86,62 @@ function parseHash(){
 }
 function setHash(){ try{ history.replaceState(null, "", "#" + st.type + "-" + st.n); }catch(e){} }
 
-/* ---------- 기하 ---------- */
-var R = S.room, P = {D:R.D, A:R.A, B:R.B, C:R.C};
-var WALL = {AB:["A","B"], BC:["B","C"], CD:["C","D"], DA:["D","A"]};
-function wallFrame(w){
-  var a = P[WALL[w][0]], b = P[WALL[w][1]];
-  var dx = b[0]-a[0], dy = b[1]-a[1], L = Math.hypot(dx,dy);
-  var u = [dx/L, dy/L];
-  return {o:a, u:u, n:[-u[1], u[0]]};      // n = 방 안쪽
-}
-function wallRect(w, from, len, depth){
-  var f = wallFrame(w);
-  var p0 = [f.o[0]+f.u[0]*from, f.o[1]+f.u[1]*from];
-  var p1 = [p0[0]+f.u[0]*len, p0[1]+f.u[1]*len];
-  var p2 = [p1[0]+f.n[0]*depth, p1[1]+f.n[1]*depth];
-  var p3 = [p0[0]+f.n[0]*depth, p0[1]+f.n[1]*depth];
-  return [p0,p1,p2,p3];
-}
-function centroid(ps){
-  var x=0,y=0; ps.forEach(function(p){x+=p[0];y+=p[1]}); return [x/ps.length, y/ps.length];
-}
-function poly(ps){ return ps.map(function(p){return p[0].toFixed(1)+","+p[1].toFixed(1)}).join(" "); }
-function roomPath(){
-  var f = wallFrame("CD"), c = P.C, d = P.D;
-  var mid = [(c[0]+d[0])/2, (c[1]+d[1])/2];
-  var k = 2*R.bulge;   // 안쪽 법선의 반대(바깥)로
-  var ctrl = [mid[0]-f.n[0]*k, mid[1]-f.n[1]*k];
-  return "M"+P.D+" L"+P.A+" L"+P.B+" L"+P.C+" Q"+ctrl+" "+P.D+" Z";
-}
-
-/* ---------- 그리기 조각 ---------- */
-function el(s){ return s; }
+/* ---------- 도면 그리기 ---------- */
+var K = S.k;
+function ps(a){ return a.map(function(p){return p[0]+","+p[1]}).join(" "); }
 function text(x,y,t,cls,rot){
-  return '<text class="'+cls+'" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'"'+(rot?' transform="rotate('+rot+' '+x.toFixed(1)+' '+y.toFixed(1)+')"':'')+'>'+t+'</text>';
+  return '<text class="'+cls+'" x="'+x+'" y="'+y+'"'+(rot?' transform="rotate('+rot+' '+x+' '+y+')"':'')+'>'+t+'</text>';
 }
 function chair(x,y,rot){
-  return '<g transform="translate('+x+' '+y+') rotate('+rot+')"><rect class="chair" x="-18" y="-18" width="36" height="36" rx="7"/><rect class="chairBack" x="-18" y="-18" width="7" height="36" rx="3"/></g>';
+  var z = 21*K, bk = 8*K;
+  return '<g transform="translate('+x+' '+y+') rotate('+rot+')"><rect class="chair" x="'+(-z)+'" y="'+(-z)+'" width="'+2*z+'" height="'+2*z+'" rx="'+(z*0.28)+'"/><rect class="chairBack" x="'+(-z)+'" y="'+(-z)+'" width="'+bk+'" height="'+2*z+'" rx="'+(bk/3)+'"/></g>';
 }
 function table(def, spot, seats, name){
-  var w = def.w, h = def.h, cx = spot.cx, cy = spot.cy, top = cy-h/2, left = cx-w/2, out = "", chairs = "", n = 0;
+  var W = def.w*K, H = def.h*K, cx = spot.cx, cy = spot.cy, left = cx-W/2, top = cy-H/2, off = 9*K, n = 0, chairs = "", out = "";
   var rot = 'transform="rotate('+(spot.rot||0)+' '+cx+' '+cy+')"';
-  out += '<rect class="tbl" x="'+left+'" y="'+top+'" width="'+w+'" height="'+h+'" rx="6"/>';
-  if(def.seam) out += '<line x1="'+left+'" x2="'+(left+w)+'" y1="'+(top+def.seam)+'" y2="'+(top+def.seam)+'" stroke="#777" stroke-width="1.5"/>';
-  [["l",left-8,0],["r",left+w+8,180]].forEach(function(s){
+  out += '<rect class="tbl" x="'+left+'" y="'+top+'" width="'+W+'" height="'+H+'" rx="8"/>';
+  if(def.seam) out += '<line class="seam" x1="'+(left+def.seam*K)+'" x2="'+(left+def.seam*K)+'" y1="'+top+'" y2="'+(top+H)+'"/>';
+  [["t",top-off,90],["b",top+H+off,-90]].forEach(function(s){
     var k = seats[s[0]]||0; n += k;
-    for(var i=0;i<k;i++) chairs += chair(s[1], top+(i+.5)*h/k, s[2]);
+    for(var i=0;i<k;i++) chairs += chair(left+(i+.5)*W/k, s[1], s[2]);
   });
-  [["t",top-8,90],["b",top+h+8,-90]].forEach(function(s){
+  [["l",left-off,0],["r",left+W+off,180]].forEach(function(s){
     var k = seats[s[0]]||0; n += k;
-    for(var i=0;i<k;i++) chairs += chair(cx+(i-(k-1)/2)*50, s[1], s[2]);
+    for(var i=0;i<k;i++) chairs += chair(s[1], cy+(i-(k-1)/2)*50*K, s[2]);
   });
-  out = '<g '+rot+'>'+out+'</g>' + text(cx, cy, name, "tlabel");
-  chairs = '<g '+rot+'>'+chairs+'</g>';
-  return {tbl: out, chairs: chairs, n: n};
+  return {tbl:'<g '+rot+'>'+out+'</g>'+(name?text(cx,cy,name,"tlabel",spot.rot):""), chairs:'<g '+rot+'>'+chairs+'</g>', n:n};
 }
-
-/* ---------- 평면도 ---------- */
 function plan(layout){
   var g = "";
-  // 테라스
-  g += '<rect x="-450" y="-170" width="470" height="164" rx="10" fill="#e6efe1" stroke="#c9d9c1"/>';
-  for(var i=1;i<6;i++) g += '<line x1="-446" x2="16" y1="'+(-170+i*27)+'" y2="'+(-170+i*27)+'" stroke="#d3e1cb"/>';
-  g += text(-215,-120,"테라스","lab") + text(-215,-92,"접이식 의자는 테라스에서만 써요","lab small");
-  // 방
-  g += '<path d="'+roomPath()+'" fill="#fff" stroke="#363636" stroke-width="5" stroke-linejoin="round"/>';
-  // 폴딩 도어(위쪽 벽)
-  var bf = S.bifold, br = wallRect(bf.wall, bf.from, bf.len, 0);
-  g += '<line x1="'+br[0][0]+'" y1="'+br[0][1]+'" x2="'+br[1][0]+'" y2="'+br[1][1]+'" stroke="#dac04a" stroke-width="9" stroke-linecap="round"/>';
-  g += text(-170,-22,bf.label,"lab small");
-  // 벽에 붙은 것
-  S.wallItems.forEach(function(it){
-    var ps = wallRect(it.wall, it.from, it.len, it.depth), c = centroid(ps);
-    if(it.kind === "void"){
-      g += '<polygon points="'+poly(ps)+'" fill="url(#hatch)" stroke="#9c9786" stroke-width="2" stroke-dasharray="7 5"/>';
-      g += text(c[0], c[1]-12, it.label, "lab") + text(c[0], c[1]+14, it.sub, "lab small");
-    } else if(it.kind === "outside"){
-      g += '<polygon points="'+poly(ps)+'" fill="#f3f0e8" stroke="#363636" stroke-width="4" stroke-linejoin="round"/>' + text(c[0],c[1],it.label,"lab");
-    } else {
-      g += '<polygon points="'+poly(ps)+'" fill="#d9d6cf" stroke="#bdb9ac" stroke-width="1.5"/>';
+  g += '<path d="'+S.terrace+'" fill="#e6efe1" stroke="#c9d9c1" stroke-width="3"/>';
+  g += text(1010,350,"테라스","lab") + text(1010,397,"접이식 의자는 테라스에서만 써요","lab small");
+  S.outside.forEach(function(o){
+    g += '<polygon points="'+ps(o.poly)+'" fill="'+(o.soft?"#efefec":"#f3f0e8")+'" stroke="'+(o.soft?"#c8c8c2":"#363636")+'" stroke-width="'+(o.soft?3:8)+'" stroke-linejoin="round"/>' + text(o.lx,o.ly,o.label,o.soft?"lab small":"lab");
+  });
+  g += '<path d="'+S.room+'" fill="#fff" stroke="#363636" stroke-width="10" stroke-linejoin="round"/>';
+  g += '<path d="'+S.glass+'" fill="none" stroke="#8ec1d9" stroke-width="5"/>';
+  var b = S.bifold; g += '<line x1="'+b[0][0]+'" y1="'+b[0][1]+'" x2="'+b[1][0]+'" y2="'+b[1][1]+'" stroke="#8ec1d9" stroke-width="5"/>';
+  for(var i=0;i<=5;i++){ var t=i/5, x=b[0][0]+(b[1][0]-b[0][0])*t, y=b[0][1]+(b[1][1]-b[0][1])*t; g += '<circle cx="'+x+'" cy="'+y+'" r="9" fill="#363636"/>'; }
+  g += text(930,526,"폴딩 도어 (테라스로 나가요)","lab small",12);
+  g += '<line x1="'+S.door.x+'" y1="'+S.door.y1+'" x2="'+S.door.x+'" y2="'+S.door.y2+'" stroke="#fff" stroke-width="14"/>';
+  // 계단
+  S.stairs.forEach(function(st){
+    g += '<rect x="'+st.x+'" y="'+st.y+'" width="'+st.w+'" height="'+st.h+'" fill="#f4f1e6" stroke="#363636" stroke-width="3"/>';
+    for(var i=1;i<st.treads;i++){
+      if(st.dir==="x"){ var x=st.x+i*st.w/st.treads; g += '<line x1="'+x+'" x2="'+x+'" y1="'+st.y+'" y2="'+(st.y+st.h)+'" stroke="#b9b49f" stroke-width="2.5"/>'; }
+      else { var y=st.y+i*st.h/st.treads; g += '<line x1="'+st.x+'" x2="'+(st.x+st.w)+'" y1="'+y+'" y2="'+y+'" stroke="#b9b49f" stroke-width="2.5"/>'; }
     }
   });
-  // 문
-  S.doors.forEach(function(d){
-    var ps = wallRect(d.wall, d.from, d.len, 0);
-    g += '<line x1="'+ps[0][0]+'" y1="'+ps[0][1]+'" x2="'+ps[1][0]+'" y2="'+ps[1][1]+'" stroke="#fff" stroke-width="8"/>';
+  g += '<polyline points="330,1120 860,1120 860,1292 565,1292 565,1660" fill="none" stroke="#8ec1d9" stroke-width="8" stroke-linejoin="round"/>';
+  var sl = S.stairLabel; g += text(sl.x, sl.y-14, sl.title,"lab") + text(sl.x, sl.y+30, sl.sub,"lab xs");
+  // 원래 있는 것
+  S.fixed.forEach(function(f){
+    g += '<rect x="'+f.x+'" y="'+f.y+'" width="'+f.w+'" height="'+f.h+'" fill="#e4e0d3" stroke="#a9a592" stroke-width="2.5" rx="4"/>';
+    if(f.label) g += text(f.x+f.w/2, f.y+f.h/2, f.label, "lab xs", f.lrot);
   });
-  // 기둥
   S.columns.forEach(function(c){
-    g += c.shape === "circle" ? '<circle cx="'+c.x+'" cy="'+c.y+'" r="'+c.r+'" fill="#bdb9ac"/>' : '<rect x="'+(c.x-c.r)+'" y="'+(c.y-c.r)+'" width="'+c.r*2+'" height="'+c.r*2+'" fill="#9c9786"/>';
+    g += c.shape==="circle" ? '<circle cx="'+c.x+'" cy="'+c.y+'" r="'+c.r+'" fill="#bdb9ac" stroke="#363636" stroke-width="3"/>' : '<rect x="'+(c.x-c.r)+'" y="'+(c.y-c.r)+'" width="'+c.r*2+'" height="'+c.r*2+'" fill="#9c9786" stroke="#363636" stroke-width="3"/>';
   });
-  // 고정 가구 이름(작게)
-  S.wallItems.forEach(function(it){
-    if(it.kind !== "fixed") return;
-    var c = centroid(wallRect(it.wall, it.from, it.len, it.depth));
-    g += text(c[0], c[1], it.label, "lab xs");
-  });
-  // 테이블·의자
   var tb = "", ch = "", seats = 0;
   layout.t.forEach(function(t){
     var name = t[0]==="big" ? "큰 테이블" : t[0]==="joined" ? "긴 테이블" : "";
@@ -189,11 +149,11 @@ function plan(layout){
     tb += r.tbl; ch += r.chairs; seats += r.n;
   });
   g += tb + ch;
-  // 입구 안내
-  var sc = centroid(wallRect("CD", 130, 270, 230));
-  g += text(-250, 602, "▼ 입구는 계단 아래 미닫이문이에요", "lab small");
-  var defs = '<defs><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#fff"/><line x1="0" y1="0" x2="0" y2="10" stroke="#e1dcc9" stroke-width="5"/></pattern></defs>';
-  $("plan").innerHTML = defs + g;
+  // 축척
+  g += '<line x1="150" x2="'+(150+100*K)+'" y1="1735" y2="1735" stroke="#363636" stroke-width="5"/><line x1="150" x2="150" y1="1720" y2="1750" stroke="#363636" stroke-width="5"/><line x1="'+(150+100*K)+'" x2="'+(150+100*K)+'" y1="1720" y2="1750" stroke="#363636" stroke-width="5"/>';
+  g += text(150+50*K, 1700, "1m", "lab xs");
+  $("plan").setAttribute("viewBox", S.view.join(" "));
+  $("plan").innerHTML = g;
   return seats;
 }
 
