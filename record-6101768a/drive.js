@@ -1,3 +1,5 @@
+import { withTimeout } from './lib.js';
+
 // 구글 로그인(토큰 팝업)과 드라이브 올리기. 앱이 만든 폴더·파일만 다루는 권한(drive.file)만 쓴다.
 export const CLIENT_ID = '74165928580-lqc2ovf833rghg8h63df6mg2jvb30gus.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/drive.file';
@@ -18,10 +20,10 @@ export function preloadGis() {
   return gis;
 }
 
-// 사용자가 팝업을 닫거나 거부하면 Error('cancelled')
+// 사용자가 팝업을 닫거나 거부하면 Error('cancelled'), 60초 안에 응답이 없으면 Error('timeout')
 export function getAccessToken(clientId = CLIENT_ID) {
   if (!window.google?.accounts?.oauth2) return Promise.reject(new Error('gis_not_ready'));
-  return new Promise((resolve, reject) => {
+  return withTimeout(new Promise((resolve, reject) => {
     const client = window.google.accounts.oauth2.initTokenClient({
       client_id: clientId,
       scope: SCOPE,
@@ -29,7 +31,7 @@ export function getAccessToken(clientId = CLIENT_ID) {
       error_callback: (e) => reject(new Error(e && e.type === 'popup_closed' ? 'cancelled' : (e && e.type) || 'error')),
     });
     client.requestAccessToken({ prompt: '' });
-  });
+  }), 60000, new Error('timeout'));
 }
 
 async function call(url, opts, token) {

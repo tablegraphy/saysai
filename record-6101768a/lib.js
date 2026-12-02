@@ -55,3 +55,39 @@ export function buildExportHtml(label, rows, now) {
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(label)}</title></head><body>\n` +
     `<h1>${esc(label)}</h1>\n<p>${esc(formatKST(now))} 기준 ${live.length}건</p>\n${items}\n</body></html>`;
 }
+
+// 쓴 날짜와 고친 날짜가 1초 넘게 벌어졌을 때만 '고침'으로 본다(새 글은 두 값이 마이크로초 단위로 어긋날 수 있다).
+export function isEdited(row) {
+  if (!row || !row.created_at || !row.updated_at) return false;
+  return Date.parse(row.updated_at) - Date.parse(row.created_at) > 1000;
+}
+
+// 저장이 끝났을 때 입력 칸에 남길 내용. 보낸 글과 같을 때만 비우고, 저장 중에 더 쓴 글은 그대로 둔다.
+export function draftAfterSave(current, sent) {
+  return current.b === sent.b && current.s === sent.s ? { b: '', s: '' } : current;
+}
+
+// fetchPage(before, size) 를 이어 불러 전부 모은다. 서버가 한 번에 주는 양에 한도가 있어도 빠지지 않게 한다.
+export async function collectPages(fetchPage, size) {
+  const all = [];
+  let before = null;
+  for (let i = 0; i < 500; i++) {
+    const page = await fetchPage(before, size);
+    all.push(...page);
+    if (page.length < size) break;
+    before = page[page.length - 1].created_at;
+  }
+  return all;
+}
+
+// 정해진 시간 안에 끝나지 않으면 error 로 실패한다.
+export function withTimeout(promise, ms, error) {
+  let t;
+  const timer = new Promise((_, reject) => { t = setTimeout(() => reject(error), ms); });
+  return Promise.race([promise, timer]).finally(() => clearTimeout(t));
+}
+
+// 한글 조합 중에 누른 Enter 인지(저장 신호로 쓰면 안 된다)
+export function isImeEnter(e) {
+  return e.isComposing === true || e.keyCode === 229;
+}
