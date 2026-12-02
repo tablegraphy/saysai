@@ -25,6 +25,15 @@ export function formatKST(iso) {
   return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
 }
 
+// 화면 위쪽에 적는 오늘 날짜. 예: 12월 2일 수요일
+export function formatDayKST(iso) {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('ko-KR', { timeZone: TZ, month: 'numeric', day: 'numeric', weekday: 'long' })
+      .formatToParts(new Date(iso)).map((x) => [x.type, x.value]),
+  );
+  return `${p.month}월 ${p.day}일 ${p.weekday}`;
+}
+
 const kstDate = (iso) => formatKST(iso).slice(0, 10);
 const isMondayKST = (iso) => new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short' }).format(new Date(iso)) === 'Mon';
 const daysBetween = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);

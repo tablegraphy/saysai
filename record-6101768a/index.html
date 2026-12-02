@@ -40,15 +40,18 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.row:focus-visib
 #app{flex:1;display:flex;flex-direction:column;width:100%;max-width:560px;margin:0 auto;min-height:0}
 .screen{flex:1;display:none;flex-direction:column;min-height:0}
 .screen.on{display:flex}
-.top{padding:calc(env(safe-area-inset-top) + 14px) 22px 8px;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px}
+.top{padding:calc(env(safe-area-inset-top) + 18px) 22px 8px;display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:56px}
 .top h1{margin:0;font-size:34px;font-weight:700;letter-spacing:-.02em}
 .txt{font-size:15px;color:var(--fg2);padding:8px 2px}
 .txt[disabled]{opacity:.4;cursor:default}
 .scroll{flex:1;overflow:auto;padding:4px 16px 12px;-webkit-overflow-scrolling:touch}
 
-/* 쓰기 */
-.compose{background:var(--card);border-radius:var(--r1);padding:16px 18px 14px;margin-bottom:14px}
-.area{display:block;width:100%;min-height:104px;max-height:46dvh;border:0;background:transparent;padding:0;font:inherit;font-size:18px;line-height:1.6;color:var(--fg);resize:none;outline:none}
+/* 오늘 날짜 */
+.day{margin:16px 8px 18px;font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.25}
+
+/* 쓰기: 화면을 넓게 채우고, 아래에 지난 기록이 살짝 보인다. --vh 는 키보드가 올라오면 줄어드는 실제 높이 */
+.compose{display:flex;flex-direction:column;min-height:clamp(220px,calc(var(--vh,100dvh) - 272px - env(safe-area-inset-top)),640px);background:var(--card);border-radius:var(--r1);padding:22px 22px 16px;margin-bottom:22px}
+.area{display:block;flex:1 1 120px;width:100%;min-height:0;border:0;background:transparent;padding:0;font:inherit;font-size:19px;line-height:1.75;color:var(--fg);resize:none;outline:none}
 .area:focus-visible{outline:none}
 .area::placeholder,.field::placeholder{color:var(--fg3)}
 .field{width:100%;height:52px;border-radius:var(--r2);border:0;background:var(--fill);padding:0 16px;font:inherit;font-size:17px;color:var(--fg)}
@@ -59,10 +62,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.row:focus-visib
 .save:active:not([disabled]){opacity:.7}
 
 /* 목록 */
-.row{background:var(--card);border-radius:var(--r2);padding:18px 20px 14px;margin-bottom:10px}
+.row{background:var(--card);border-radius:var(--r2);padding:20px 22px 16px;margin-bottom:12px}
 .row[data-open]{cursor:pointer}
-.row p{margin:0;font-size:17px;line-height:1.6;letter-spacing:-.01em;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
-.row .sub{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;font-size:13px;color:var(--fg2)}
+.row p{margin:0;font-size:17px;line-height:1.7;letter-spacing:-.01em;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.row .sub{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;font-size:13px;color:var(--fg2)}
 .row .sub span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .sub .when{flex:none;font-variant-numeric:tabular-nums}
 .row .edited{margin-left:8px}
@@ -152,6 +155,7 @@ a.txt{text-decoration:none}
           <button type="button" class="save" id="askGo">옮기기</button>
         </div>
       </div>
+      <div class="day" id="day"></div>
       <div class="compose">
         <textarea class="area" id="body" rows="3" aria-label="글"></textarea>
         <input class="field" id="source" type="text" placeholder="출처" aria-label="출처" autocomplete="off" hidden>
@@ -195,10 +199,10 @@ a.txt{text-decoration:none}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="module">
-import { KINDS, validateEntry, formatKST, shouldAskExport, buildExportHtml, isEdited, draftAfterSave, collectPages, isImeEnter } from './lib.js';
+import { KINDS, validateEntry, formatKST, formatDayKST, shouldAskExport, buildExportHtml, isEdited, draftAfterSave, collectPages, isImeEnter } from './lib.js';
 import { preloadGis, getAccessToken, uploadDoc } from './drive.js';
 
-const VERSION = 'v2';
+const VERSION = 'v3';
 /* 저장소 연결값. 공개 키(publishable)는 화면에 들어가도 되는 값이다. 글은 rec_* 함수를 통해서만, 본인 로그인 후에만 열린다. */
 const CFG = { url:'https://zoyufmawgmjzltykhbdl.supabase.co', key:'sb_publishable_0Blcnfa2_UnzeZ2zNx6K6g_MD2sODTc' };
 const Q = new URLSearchParams(location.search);
@@ -366,7 +370,9 @@ async function restoreEntry(id) {
 }
 
 /* ── 쓰기 칸 ── */
-function grow() { const a = $('body'); a.style.height = 'auto'; a.style.height = Math.min(a.scrollHeight, window.innerHeight * 0.46) + 'px'; }
+// 키보드가 올라오면 쓰는 칸을 줄여 저장 버튼이 가려지지 않게 한다
+function fitHeight() { document.documentElement.style.setProperty('--vh', (window.visualViewport ? window.visualViewport.height : window.innerHeight) + 'px'); }
+function showDay() { $('day').textContent = formatDayKST(nowIso()); }
 function refreshSave() {
   const v = validateEntry(S.kind, $('body').value, $('source').value);
   $('save').disabled = !v.ok || S.saving;
@@ -384,7 +390,7 @@ async function save() {
     const now = S.kind === kind ? { b:$('body').value, s:$('source').value } : S.draft[kind];
     const next = draftAfterSave(now, { b:body, s:source });
     S.draft[kind] = next;
-    if (S.kind === kind) { $('body').value = next.b; $('source').value = next.s; grow(); renderRows(); }
+    if (S.kind === kind) { $('body').value = next.b; $('source').value = next.s; renderRows(); }
     toast('저장했어요');
   } catch (e) {
     toast('저장하지 못했어요. 다시 눌러 주세요.');   // 쓰던 글은 그대로 둔다
@@ -422,7 +428,7 @@ async function switchKind(kind) {
   $('body').placeholder = HINT[kind];
   $('source').hidden = kind !== 'bookmark';
   $('body').value = S.draft[kind].b; $('source').value = S.draft[kind].s;
-  grow(); refreshSave(); renderRows();
+  showDay(); refreshSave(); renderRows();
   if (S.rows[kind] === null) {
     try { await loadRows(kind, false); } catch { $('rows').innerHTML = '<div class="empty">불러오지 못했어요</div>'; }
   }
@@ -505,7 +511,10 @@ async function start() {
 $('loginBtn').addEventListener('click', login);
 $('pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
 $('email').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('pw').focus(); });
-$('body').addEventListener('input', () => { grow(); keepDraft(); refreshSave(); });
+$('body').addEventListener('input', () => { keepDraft(); refreshSave(); });
+fitHeight();
+(window.visualViewport || window).addEventListener('resize', fitHeight);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) showDay(); });   // 밤새 켜 두면 날짜가 바뀐다
 $('source').addEventListener('input', () => { keepDraft(); refreshSave(); });
 $('source').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !isImeEnter(e)) { e.preventDefault(); save(); } });
 $('body').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !isImeEnter(e)) { e.preventDefault(); save(); } });
