@@ -45,6 +45,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.seg:focus-visib
 .count{font-size:15px;color:var(--fg2);font-variant-numeric:tabular-nums}
 .txt{font-size:15px;color:var(--fg2);padding:8px 2px}
 .txt[disabled]{opacity:.4;cursor:default}
+a.txt{text-decoration:none}
 .bar{height:3px;margin:0 22px 14px;background:var(--fill);border-radius:2px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--fg);transition:width .25s}
 
@@ -178,6 +179,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.seg:focus-visib
     <div class="listfoot">
       <button type="button" class="txt" id="goImport">문장 파일 올리기</button>
       <button type="button" class="txt" id="logout">로그아웃</button>
+      <a class="txt" href="../record-6101768a/">기록</a>
       <span class="ver" id="ver"></span>
     </div>
   </section>
@@ -223,7 +225,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.seg:focus-visib
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 'use strict';
-const VERSION = 'v2';
+const VERSION = 'v3';
 /* 저장소 연결값. 공개 키(publishable)는 화면에 들어가도 되는 값이다. 메모는 diary 보관함 함수를 통해서만, 본인 로그인 후에만 열린다. */
 const CFG = { url:'https://zoyufmawgmjzltykhbdl.supabase.co', key:'sb_publishable_0Blcnfa2_UnzeZ2zNx6K6g_MD2sODTc' };
 const DEMO = new URLSearchParams(location.search).has('demo');   // 화면 확인용(서버에 연결하지 않음)
