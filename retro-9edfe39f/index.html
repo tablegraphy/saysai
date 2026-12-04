@@ -143,6 +143,12 @@ table.tt{border-collapse:collapse;table-layout:fixed;width:100%;min-width:640px}
 .prefs .wish{color:var(--blue)}
 .pick{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)}
 
+/* 휴대폰 기획안: 사람별 묶음 */
+.pcard{padding:12px 14px 16px;border-bottom:8px solid var(--soft)}
+.pcard .top{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:1;background:#fff}
+.pcard h2{font-size:19px;margin:2px 0 6px;line-height:1.35}
+.plist .pcard .field{grid-template-columns:76px minmax(0,1fr);gap:10px;padding:10px 0}
+
 /* 자료 업로드 */
 .files{max-width:560px}
 .files .row{align-items:center}
@@ -155,6 +161,7 @@ dialog.small{width:min(340px,calc(100vw - 24px))}
 dialog::backdrop{background:rgba(0,0,0,.18)}
 .dlg{display:flex;flex-direction:column;max-height:calc(100dvh - 40px)}
 .dlg h3{margin:0;padding:18px 20px 4px;font-size:16px}
+.dlg h3:focus,.dlg h3:focus-visible{outline:none}
 .dlg .body{padding:8px 20px 16px;overflow:auto;display:flex;flex-direction:column;gap:12px}
 .dlg .foot{display:flex;gap:8px;justify-content:flex-end;padding:12px 20px;border-top:1px solid var(--line)}
 .dlg .foot .left{margin-right:auto}
@@ -191,7 +198,6 @@ dialog #toast{bottom:16px}
   .pick .seg{display:grid;grid-template-columns:repeat(3,1fr)}
   .names .btn{width:100%}
   button.who{min-height:44px!important}
-  .row.cmpm{align-items:center}
   input[type=text],input[type=date],input[type=time],input[type=number],input[type=password],select.wide{min-height:44px;font-size:16px}
   textarea{font-size:16px}
   .cal-wrap{display:block;height:auto}
@@ -226,10 +232,10 @@ dialog #toast{bottom:16px}
 <div id="toast" role="status"></div>
 <div id="peek" role="tooltip" hidden></div>
 
-<script src="lib.js?v=3"></script>
+<script src="lib.js?v=4"></script>
 <script>
 'use strict';
-const VERSION = 'v3';
+const VERSION = 'v4';
 const L = globalThis.SGR;
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 const CFG = {
@@ -352,8 +358,10 @@ function openDialog(id, title, body, foot, cls) {
   const d = $(id);
   d.className = cls || (id === 'sheet' ? '' : 'small');
   delete d.dataset.full;
-  d.replaceChildren(h('div', { class: 'dlg' }, h('h3', null, title), h('div', { class: 'body' }, body), foot && h('div', { class: 'foot' }, foot)));
+  const head = h('h3', { tabindex: '-1' }, title);
+  d.replaceChildren(h('div', { class: 'dlg' }, head, h('div', { class: 'body' }, body), foot && h('div', { class: 'foot' }, foot)));
   if (!d.open) d.showModal();
+  head.focus({ preventScroll: true });   // 첫 칸이 자동 선택되어 테두리가 생기지 않게 제목이 받는다
   return d;
 }
 const close = id => $(id).close();
@@ -464,13 +472,13 @@ function editEvent(e, date) {
     e && L.canDeleteEvent(m, e) && h('button', { class: 'btn danger left', onclick: async () => {
       if (await ask('이 일정을 지울까요?', '지우기') && await act('sgr_event_delete', { p_id: e.id }, err)) close('sheet'); } }, '지우기'),
     h('button', { class: 'btn', onclick: () => close('sheet') }, '취소'), save]);
-  if (!e) title.focus();
+  if (!e && !narrow.matches) title.focus();
 }
 function openDay(date) {
   const list = L.eventsOn(S.events, date);
   openDialog('sheet', L.mdw(date), list.length ? list.map(eventRow) : h('div', { class: 'empty' }, '일정 없음'),
     [h('button', { class: 'btn', onclick: () => close('sheet') }, '닫기'),
-     h('button', { class: 'btn primary', onclick: () => needMe(() => editEvent(null, date)) }, '이 날에 추가')]);
+     h('button', { class: 'btn primary', onclick: () => needMe(() => editEvent(null, date)) }, L.md(date) + ' 일정 추가')]);
 }
 function eventRow(e) {
   const can = L.canEditEvent(me(), e), late = L.isOverdue(e, today());
@@ -719,24 +727,28 @@ function cellAttrs(label, key, p) {
     onkeydown: ev => { if (ev.key === 'Enter' && ev.target === ev.currentTarget) open(ev); },
     onmouseenter: ev => peekCell(ev.currentTarget, label, key, p.owner), onmouseleave: hidePeekSoon };
 }
-function openFull(owner) {
-  const p = proposal(owner), d = $('sheet'), y = d.open && d.dataset.full === owner ? d.querySelector('.body').scrollTop : 0;
+/* 한 사람의 기획안 내용 전부. 전체 보기 창과 휴대폰 목록이 같이 쓴다 */
+function planRows(p) {
   const row = (k, v) => h('div', { class: 'field' }, h('div', { class: 'k' }, k), h('div', null, v));
   const text = v => orEmpty(v && h('p', { class: 'pre' }, v));
+  return [
+    row('소개', text(p.intro)), row('진행 순서', text(p.flow)),
+    row('참가 정원', orEmpty(p.capacity && p.capacity + '명 (스태프 제외)')),
+    row('참여 스태프', orEmpty(staffText(p))),
+    row('시간', p.slot ? L.slotLabel(p.slot) : h('span', { class: 'empty' }, '아직 칸에 없음')),
+    row('희망 일정', slotsText(p.wish_slots)),
+    row('어려운 일정', slotsText(p.hard_slots)),
+    row('준비물', itemsView(p, false)),
+    row('파일', uploadLink(p.owner)),
+    row('예약 때 받을 것', text(p.ask_on_booking)),
+    row('예약현황', [bookingView(p), p.booked_memo && h('div', null, p.booked_memo)]),
+    row('의견', noteBox(p.owner))];
+}
+function openFull(owner) {
+  const p = proposal(owner), d = $('sheet'), y = d.open && d.dataset.full === owner ? d.querySelector('.body').scrollTop : 0;
   openDialog('sheet', titleOf(p), [
     h('div', null, h('div', { class: 'who' }, dot(owner), owner), h('div', { class: 'sub' }, PL_STATE[p.status])),
-    h('div', null,
-      row('소개', text(p.intro)), row('진행 순서', text(p.flow)),
-      row('참가 정원', orEmpty(p.capacity && p.capacity + '명 (스태프 제외)')),
-      row('참여 스태프', orEmpty(staffText(p))),
-      row('시간', p.slot ? L.slotLabel(p.slot) : h('span', { class: 'empty' }, '아직 칸에 없음')),
-      row('희망 일정', slotsText(p.wish_slots)),
-      row('어려운 일정', slotsText(p.hard_slots)),
-      row('준비물', itemsView(p, false)),
-      row('파일', uploadLink(owner)),
-      row('예약 때 받을 것', text(p.ask_on_booking)),
-      row('예약현황', [bookingView(p), p.booked_memo && h('div', null, p.booked_memo)]),
-      row('의견', noteBox(owner)))
+    h('div', null, planRows(p))
   ], [
     h('button', { class: 'btn left', onclick: () => { close('sheet'); goPerson(owner); } }, '사람별 화면에서 보기'),
     h('button', { class: 'btn', onclick: () => close('sheet') }, '닫기')], 'wide');
@@ -751,10 +763,11 @@ function renderPlan() {
     mine ? slotsButton() : null,
     mine ? h('button', { class: 'btn primary', onclick: () => { goPerson(mine.name); editProposal(); } }, '내 기획안 고치기') : null);
   if (planWho) return renderPerson(planWho);
-  if (narrow.matches) {
-    return $('content').replaceChildren(h('div', { class: 'pad' }, FIELDS.map(([label, get, key]) => h('div', { class: 'sec', style: 'margin-bottom:22px' }, h('h2', null, label),
-      S.proposals.map(p => h('div', { class: 'row cmpm' }, h('button', { class: 'who', style: 'width:76px;flex:none;min-height:24px', onclick: () => goPerson(p.owner) }, dot(p.owner), p.owner),
-        h('div', Object.assign({ class: 'grow' }, cellAttrs(label, key, p)), get(p))))))));
+  if (narrow.matches) {                                  // 휴대폰: 사람마다 모든 내용을 한 덩어리로
+    return $('content').replaceChildren(h('div', { class: 'plist' }, S.proposals.map(p => h('section', { class: 'pcard', 'data-person': p.owner },
+      h('div', { class: 'top' }, h('button', { class: 'who', onclick: () => goPerson(p.owner) }, dot(p.owner), p.owner), h('span', { class: 'sub' }, PL_STATE[p.status])),
+      h('h2', null, p.title || h('span', { class: 'empty' }, '제목 비어 있음')),
+      planRows(p)))));
   }
   $('content').replaceChildren(h('table', { class: 'cmp' },
     h('colgroup', null, h('col', { class: 'k' }), S.proposals.map(() => h('col'))),
