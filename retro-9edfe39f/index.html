@@ -35,6 +35,8 @@ header h1{font-size:20px;font-weight:700;margin:0;margin-right:auto;letter-spaci
 #tabs{display:none}
 
 .btn{padding:6px 12px;border-radius:var(--r1);border:1px solid var(--line);background:#fff;text-align:center;white-space:nowrap}
+a.btn{display:inline-block;color:var(--ink);text-decoration:none}
+.btn[aria-pressed="true"]{background:var(--blue-soft);border-color:var(--blue);color:var(--blue);font-weight:600}
 .btn:hover{background:var(--soft)}
 .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
 .btn.danger{color:var(--red)}
@@ -134,6 +136,18 @@ table.tt{border-collapse:collapse;table-layout:fixed;width:100%;min-width:640px}
 .dayblock{margin-bottom:22px}
 .dayblock .line{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 
+.slot.idle{cursor:default}
+.slot.idle:not(.full):hover{background:none}
+.btn.pickbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;text-align:left;white-space:normal}
+.prefs{font-size:12px;display:flex;flex-direction:column;gap:1px;margin-top:auto}
+.prefs .wish{color:var(--blue)}
+.pick{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)}
+
+/* 자료 업로드 */
+.files{max-width:560px}
+.files .row{align-items:center}
+.files .who{flex:1;min-width:0}
+
 /* 창 */
 dialog{border:0;padding:0;border-radius:var(--r3);width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 40px);box-shadow:0 18px 60px rgba(0,0,0,.24);color:var(--ink)}
 dialog.wide{width:min(640px,calc(100vw - 24px))}
@@ -167,12 +181,14 @@ dialog #toast{bottom:16px}
   #headme{display:inline-block}
   #tools{width:100%;order:3}
   #tools:empty{display:none}
-  #tabs{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:var(--soft);padding-bottom:env(safe-area-inset-bottom)}
+  #tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--soft);padding-bottom:env(safe-area-inset-bottom)}
   #tabs .nav{flex-direction:column;gap:2px;justify-content:center;min-height:54px;font-size:11px;border-radius:0}
   #tabs .nav[aria-current="page"]{background:none;color:var(--blue)}
   #tabs .nav svg{width:22px;height:22px;stroke:currentColor}
   .btn,.seg button,.chip,select.state,.book,summary{min-height:44px}
-  .btn,.seg button{display:inline-flex;align-items:center;justify-content:center}
+  .btn,a.btn,.seg button{display:inline-flex;align-items:center;justify-content:center}
+  .pick{flex-direction:column;align-items:stretch;gap:4px}
+  .pick .seg{display:grid;grid-template-columns:repeat(3,1fr)}
   .names .btn{width:100%}
   button.who{min-height:44px!important}
   .row.cmpm{align-items:center}
@@ -210,10 +226,10 @@ dialog #toast{bottom:16px}
 <div id="toast" role="status"></div>
 <div id="peek" role="tooltip" hidden></div>
 
-<script src="lib.js?v=2"></script>
+<script src="lib.js?v=3"></script>
 <script>
 'use strict';
-const VERSION = 'v2';
+const VERSION = 'v3';
 const L = globalThis.SGR;
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 const CFG = {
@@ -229,16 +245,18 @@ const ITEM_STATE = { own: '사이시옷 보유', tobuy: '구매예정', bought: 
 const KIND = { venue: '현장 준비', bring: '참가자 지참', tbd: '미정' };
 const MSG = {
   auth: '비밀번호를 다시 넣어 주세요', forbidden: '고칠 수 없는 항목이에요', invalid: '입력한 값을 확인해 주세요',
-  taken: '이미 다른 세션이 있는 칸이에요', confirmed: '확정된 시간표는 운영자만 바꿀 수 있어요', not_found: '이미 지워진 항목이에요',
+  taken: '이미 다른 세션이 있는 칸이에요', not_found: '이미 지워진 항목이에요',
   bad_pin: '비밀번호가 맞지 않아요', bad_format: '비밀번호는 숫자 4자리예요', locked: '여러 번 틀려서 10분 뒤에 다시 할 수 있어요',
   no_member: '없는 이름이에요', link: '받은 링크로 다시 열어 주세요', network: '서버에 닿지 못했어요. 다시 시도해 주세요'
 };
 const ICON = {
   cal: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2.5"/><path d="M3 8h14M7 2.5v3M13 2.5v3"/></svg>',
   plan: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.8h7l3.5 3.5V16a1.2 1.2 0 0 1-1.2 1.2H5.7A1.2 1.2 0 0 1 4.500 16V3.300M7 9.500h6M7 12.800h6"/></svg>',
-  table: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3.500" width="14" height="13" rx="2.500"/><path d="M10 3.500v13M3 8.500h14M3 12.500h14"/></svg>'
+  table: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3.500" width="14" height="13" rx="2.500"/><path d="M10 3.500v13M3 8.500h14M3 12.500h14"/></svg>',
+  files: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13V3.500M6.500 7 10 3.500 13.500 7M3.500 12.500v3A1.500 1.500 0 0 0 5 17h10a1.500 1.500 0 0 0 1.500-1.500v-3"/></svg>'
 };
-const VIEWS = { cal: '일정', plan: '기획안', table: '시간표' };
+const VIEWS = { cal: '일정', plan: '기획안', table: '시간표', files: '자료 업로드' };
+const PICK = { '': '표시 안 함', wish: '희망', hard: '어려움' };
 
 /* ── 작은 도구 ── */
 const $ = id => document.getElementById(id);
@@ -277,6 +295,7 @@ let session = (() => { try { return JSON.parse(sget('sgr_session')); } catch (e)
 let view = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'cal';
 let ym = (() => { const m = today().slice(0, 7); return m >= '2026-12' && m <= '2027-03' ? m : '2026-12'; })();
 let planWho = null;                       // null = 비교
+let adminMode = false;                    // 시간표 배치하기(운영자만)
 const me = () => (S && session && S.members.find(m => m.name === session.name)) || null;
 const color = name => { const m = S.members.find(x => x.name === name); return m ? COLORS[(m.sort - 1) % COLORS.length] : '#aeaeb2'; };
 const dot = name => h('span', { class: 'dot', style: 'background:' + color(name) });
@@ -319,13 +338,13 @@ async function act(fn, args, errBox) {
   try { r = await rpc(fn, Object.assign({ p_token: session.token }, args)); } catch (e) { return fail('network'); }
   if (!r.ok) {
     if (r.error === 'auth') { const name = session && session.name; setSession(null); await load(); openLogin(name); return fail('auth'); }
-    if (['taken', 'confirmed', 'not_found', 'forbidden'].includes(r.error)) load();
+    if (['taken', 'not_found', 'forbidden'].includes(r.error)) load();
     return fail(r.error);
   }
   await load();
   return true;
 }
-function setSession(v) { session = v; sset('sgr_session', v ? JSON.stringify(v) : null); if (S) render(); }
+function setSession(v) { if (!v) adminMode = false; session = v; sset('sgr_session', v ? JSON.stringify(v) : null); if (S) render(); }
 function needMe(then) { if (me()) then(); else openLogin(null, then); }
 
 /* ── 창 ── */
@@ -496,6 +515,43 @@ function renderCal() {
       done.length > 0 && h('details', { open: wasOpen }, h('summary', null, '끝낸 일 ' + done.length), done.map(eventRow)))));
 }
 
+/* ── 희망·어려운 일정 ── */
+const slotList = () => L.SLOTS.slice().sort((a, b) => a.id.localeCompare(b.id)).map(s => s.id);
+const slotsText = ids => ids && ids.length ? ids.slice().sort().map(s => h('div', null, L.slotLabel(s))) : h('span', { class: 'empty' }, '없음');
+function editSlots() {
+  needMe(() => {
+    const name = me().name, p = proposal(name), err = h('p', { class: 'err', role: 'alert' });
+    const picks = slotList().map(id => [id, seg(PICK, L.choice(p, id))]);
+    const save = h('button', { class: 'btn primary', onclick: () => submit(save, async () => {
+      if (me() && me().name !== name) { err.textContent = name + '님으로 들어와야 저장할 수 있어요'; return; }
+      const of = v => picks.filter(([, s]) => s.value === v).map(([id]) => id);
+      if (await act('sgr_slots_save', { p: { wish_slots: of('wish'), hard_slots: of('hard') } }, err)) close('sheet');
+    }) }, '저장');
+    openDialog('sheet', '내 희망 일정', [h('div', null, picks.map(([id, s]) => h('div', { class: 'pick', 'data-pick': id }, h('span', null, L.slotLabel(id)), s))), err],
+      [h('button', { class: 'btn', onclick: () => close('sheet') }, '취소'), save]);
+  });
+}
+const slotsButton = () => h('button', { class: 'btn', onclick: editSlots }, '내 희망 일정');
+
+/* ── 드라이브 폴더: PC 는 새 창, 휴대폰은 새 탭(드라이브 앱이 있으면 앱) ── */
+function uploadLink(name) {
+  const m = S.members.find(x => x.name === name);
+  if (!m || !m.folder_url) return h('span', { class: 'empty' }, '폴더 없음');
+  return h('a', { class: 'btn', href: m.folder_url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': name + ' 폴더에 파일 올리기', onclick: ev => {
+    ev.stopPropagation();
+    if (narrow.matches || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+    ev.preventDefault();
+    window.open(m.folder_url, '_blank', 'popup,noopener,noreferrer,width=1100,height=760');
+  } }, '파일 올리기');
+}
+function renderFiles() {
+  $('title').textContent = '자료 업로드';
+  $('tools').replaceChildren();
+  const m = me();
+  $('content').replaceChildren(h('div', { class: 'pad files' }, L.byName(S.members, 'name').map(x =>
+    h('div', { class: 'row', 'data-folder': x.name }, h('div', { class: 'who' }, dot(x.name), x.name, m && m.name === x.name ? h('span', { class: 'sub' }, '내 폴더') : null), uploadLink(x.name)))));
+}
+
 /* ── 예약현황 ── */
 function editBooking(name) {
   needMe(() => {
@@ -559,7 +615,6 @@ function editProposal() {
   const cap = h('input', { type: 'number', min: '1', max: '8', inputmode: 'numeric', value: p.capacity == null ? '' : String(p.capacity), name: 'capacity' });
   const staff = multi(memberChoices(p.owner), p.staff);
   const extra = h('input', { type: 'text', maxlength: '100', value: p.staff_extra, name: 'staff_extra' });
-  const hard = multi(L.SLOTS.slice().sort((a, b) => a.id.localeCompare(b.id)).map(s => [s.id, L.slotLabel(s.id)]), p.hard_slots);
   const askb = h('textarea', { maxlength: '600', value: p.ask_on_booking, name: 'ask_on_booking' });
   const state = seg(PL_STATE, p.status === 'none' ? 'draft' : p.status);
   const err = h('p', { class: 'err', role: 'alert' });
@@ -567,13 +622,13 @@ function editProposal() {
     if (me() && me().name !== p.owner) { err.textContent = p.owner + '님으로 들어와야 저장할 수 있어요'; return; }
     if (state.value !== 'none' && !title.value.trim()) { err.textContent = '제목을 적어 주세요'; return; }
     if (cap.validity.badInput || (cap.value && !/^[1-8]$/.test(cap.value))) { err.textContent = '정원은 1~8명이에요'; return; }
-    const body = { title: title.value, intro: intro.value, flow: flow.value, capacity: cap.value, staff: staff.get(), staff_extra: extra.value, hard_slots: hard.get(), ask_on_booking: askb.value, status: state.value };
+    const body = { title: title.value, intro: intro.value, flow: flow.value, capacity: cap.value, staff: staff.get(), staff_extra: extra.value, ask_on_booking: askb.value, status: state.value };
     if (await act('sgr_proposal_save', { p: body }, err)) close('sheet');
   }) }, '저장');
   openDialog('sheet', '내 기획안', [
     field('제목', title), field('소개', intro), field('진행 순서', flow),
     field('참가 정원 (스태프를 뺀 유료 참가자, 최대 8)', cap), group('참여 스태프', staff), field('그 밖의 스태프', extra),
-    group('어려운 시간', hard), field('예약할 때 참가자에게 받을 것', askb), group('상태', state), err
+    field('예약할 때 참가자에게 받을 것', askb), group('상태', state), err
   ], [h('button', { class: 'btn', onclick: () => close('sheet') }, '취소'), save], 'wide');
 }
 const orEmpty = v => v ? v : h('span', { class: 'empty' }, '비어 있음');
@@ -619,8 +674,10 @@ const FIELDS = [
   ['진행 순서', p => orEmpty(p.flow && h('div', { class: 'clamp' }, p.flow)), 'flow'],
   ['참가 정원', p => orEmpty(p.capacity && p.capacity + '명'), 'capacity'],
   ['참여 스태프', p => orEmpty(staffText(p)), 'staff'],
-  ['어려운 시간', p => p.hard_slots.length ? p.hard_slots.slice().sort().map(s => h('div', null, L.slotLabel(s))) : h('span', { class: 'empty' }, '없음'), 'hard'],
+  ['희망 일정', p => slotsText(p.wish_slots), 'wish'],
+  ['어려운 일정', p => slotsText(p.hard_slots), 'hard'],
   ['준비물', p => itemsView(p, false), 'items'],
+  ['파일', p => uploadLink(p.owner), 'files'],
   ['예약 때 받을 것', p => orEmpty(p.ask_on_booking && h('div', { class: 'clamp' }, p.ask_on_booking)), 'ask'],
   ['시간표', p => p.slot ? L.slotLabel(p.slot) : h('span', { class: 'empty' }, '아직 칸에 없음'), 'slot'],
   ['예약현황', p => bookingView(p), 'booking'],
@@ -673,8 +730,10 @@ function openFull(owner) {
       row('참가 정원', orEmpty(p.capacity && p.capacity + '명 (스태프 제외)')),
       row('참여 스태프', orEmpty(staffText(p))),
       row('시간', p.slot ? L.slotLabel(p.slot) : h('span', { class: 'empty' }, '아직 칸에 없음')),
-      row('어려운 시간', p.hard_slots.length ? p.hard_slots.slice().sort().map(s => L.slotLabel(s)).join(', ') : h('span', { class: 'empty' }, '없음')),
+      row('희망 일정', slotsText(p.wish_slots)),
+      row('어려운 일정', slotsText(p.hard_slots)),
       row('준비물', itemsView(p, false)),
+      row('파일', uploadLink(owner)),
       row('예약 때 받을 것', text(p.ask_on_booking)),
       row('예약현황', [bookingView(p), p.booked_memo && h('div', null, p.booked_memo)]),
       row('의견', noteBox(owner)))
@@ -689,6 +748,7 @@ function renderPlan() {
   $('title').textContent = '기획안';
   const mine = me();
   put('tools', seg({ cmp: '비교', one: '사람별' }, planWho ? 'one' : 'cmp', k => goPerson(k === 'cmp' ? null : (me() ? me().name : S.proposals[0].owner))),
+    mine ? slotsButton() : null,
     mine ? h('button', { class: 'btn primary', onclick: () => { goPerson(mine.name); editProposal(); } }, '내 기획안 고치기') : null);
   if (planWho) return renderPerson(planWho);
   if (narrow.matches) {
@@ -722,64 +782,73 @@ function renderPerson(name) {
     row('참가 정원', orEmpty(p.capacity && p.capacity + '명 (스태프 제외)')),
     row('참여 스태프', orEmpty(staffText(p))),
     row('시간', p.slot ? L.slotLabel(p.slot) : h('span', { class: 'empty' }, '아직 칸에 없음')),
-    row('어려운 시간', p.hard_slots.length ? p.hard_slots.slice().sort().map(s => L.slotLabel(s)).join(', ') : h('span', { class: 'empty' }, '없음')),
+    row('희망 일정', [slotsText(p.wish_slots), mine ? h('div', { style: 'margin-top:8px' }, slotsButton()) : null]),
+    row('어려운 일정', slotsText(p.hard_slots)),
     row('준비물', [itemsView(p, true), addForm]),
+    row('파일', uploadLink(name)),
     row('예약 때 받을 것', text(p.ask_on_booking)),
     row('예약현황', [bookingView(p), p.booked_memo && h('div', null, p.booked_memo), p.booked_at && h('div', { class: 'sub' }, '마지막 수정 ' + p.booked_by + ', ' + stamp(p.booked_at))]),
     row('의견', noteBox(name))));
   if (focused && mine) add.focus();
 }
 
-/* ── 시간표 ── */
+/* ── 시간표: 배치와 확정은 운영자가 '배치하기'를 켜고 한다 ── */
+const managing = () => adminMode && L.canPlace(me());
 async function place(owner, slot, err) {
   const p = proposal(owner);
-  if (slot && L.isHard(p, slot) && !await ask(owner + '님이 어려운 시간으로 고른 칸이에요. 그래도 놓을까요?', '놓기')) return false;
+  if (slot && L.isHard(p, slot) && !await ask(owner + '님이 어려운 일정으로 고른 칸이에요. 그래도 놓을까요?', '놓기')) return false;
   return act('sgr_slot_set', { p_owner: owner, p_slot: slot }, err);
 }
+const prefNote = (p, slot) => ({ wish: '희망', hard: '어려운 일정', '': '' })[L.choice(p, slot)];
 function openSlot(slotId) {
   const p = S.proposals.find(x => x.slot === slotId);
   if (p) return openSession(p.owner);
-  if (!me()) return openLogin(null, () => openSlot(slotId));
-  const list = S.proposals.filter(x => L.canPlace(me(), x.owner, S.confirmed));
-  if (!list.length) return toast(MSG.confirmed);
+  if (!managing()) return;
   const err = h('p', { class: 'err', role: 'alert' });
-  openDialog('sheet', L.slotLabel(slotId), [list.map(x => h('button', { class: 'btn', style: 'text-align:left;padding:10px 12px', onclick: ev => submit(ev.currentTarget, async () => {
-    if (await place(x.owner, slotId, err)) close('sheet'); }) }, titleOf(x), h('span', { class: 'sub' }, '  ' + x.owner + (x.slot ? ', 지금 ' + L.slotLabel(x.slot) : '')))), err],
+  openDialog('sheet', L.slotLabel(slotId), [L.wishOrder(S.proposals, slotId).map(x => h('button', { class: 'btn pickbtn', 'data-pickowner': x.owner, onclick: ev => submit(ev.currentTarget, async () => {
+    if (await place(x.owner, slotId, err)) close('sheet'); }) }, titleOf(x),
+    h('span', { class: L.choice(x, slotId) === 'hard' ? 'warn' : 'sub' }, [x.owner, prefNote(x, slotId), x.slot && '지금 ' + L.slotLabel(x.slot)].filter(Boolean).join(', ')))), err],
     h('button', { class: 'btn', onclick: () => close('sheet') }, '취소'));
 }
 function openSession(owner) {
-  const p = proposal(owner), can = L.canPlace(me(), owner, S.confirmed), err = h('p', { class: 'err', role: 'alert' });
+  const p = proposal(owner), can = managing(), err = h('p', { class: 'err', role: 'alert' });
   const move = can && h('select', { class: 'wide', onchange: async ev => { const el = ev.target; if (await place(owner, el.value, err)) openSession(owner); else el.value = p.slot || ''; } },
-    L.SLOTS.slice().sort((a, b) => a.id.localeCompare(b.id)).map(s => { const o = S.proposals.find(x => x.slot === s.id && x.owner !== owner);
-      return h('option', { value: s.id, disabled: !!o }, L.slotLabel(s.id) + (o ? ' (' + o.owner + ')' : '')); }));
+    !p.slot && h('option', { value: '' }, '칸 고르기'),
+    slotList().map(id => { const o = S.proposals.find(x => x.slot === id && x.owner !== owner), note = prefNote(p, id);
+      return h('option', { value: id, disabled: !!o }, L.slotLabel(id) + (note ? ', ' + note : '') + (o ? ' (' + o.owner + ')' : '')); }));
   if (move) move.value = p.slot || '';
   openDialog('sheet', titleOf(p), [
     h('div', { class: 'who' }, dot(owner), owner), staffText(p) && h('div', null, '스태프 ' + staffText(p)),
     h('div', null, bookingView(p)),
-    can ? field('시간', move) : h('div', null, p.slot ? L.slotLabel(p.slot) : '아직 칸에 없음'),
-    !can && S.confirmed && me() && me().name === owner && h('div', { class: 'sub' }, MSG.confirmed), err
+    can ? field('시간', move) : h('div', null, p.slot ? L.slotLabel(p.slot) : '아직 칸에 없음'), err
   ], [
     can && p.slot && h('button', { class: 'btn danger left', onclick: async () => { if (await ask('시간표에서 뺄까요?', '빼기') && await place(owner, null, err)) close('sheet'); } }, '칸에서 빼기'),
     h('button', { class: 'btn', onclick: () => close('sheet') }, '닫기'),
     h('button', { class: 'btn primary', onclick: () => { close('sheet'); view = 'plan'; history.replaceState(null, '', '#plan'); goPerson(owner); } }, '기획안 보기')]);
 }
 function slotCard(slotId) {
-  const p = S.proposals.find(x => x.slot === slotId);
-  const attrs = { class: 'slot' + (p ? ' full' : ''), tabindex: '0', role: 'button', 'data-slot': slotId, onclick: () => openSlot(slotId),
-    onkeydown: ev => { if (ev.key === 'Enter' && ev.target === ev.currentTarget) openSlot(slotId); } };
-  if (!p) return h('div', attrs, h('span', { class: 'empty' }, '비어 있음'));
+  const p = S.proposals.find(x => x.slot === slotId), on = managing(), live = !!p || on;
+  const attrs = { class: 'slot' + (p ? ' full' : '') + (live ? '' : ' idle'), tabindex: live ? '0' : null, role: live ? 'button' : null, 'data-slot': slotId,
+    onclick: live ? () => openSlot(slotId) : null, onkeydown: live ? ev => { if (ev.key === 'Enter' && ev.target === ev.currentTarget) openSlot(slotId); } : null };
+  const names = on && L.prefNames(S.proposals, slotId);
+  const prefs = names && (names.wish.length || names.hard.length) ? h('div', { class: 'prefs' },
+    names.wish.length ? h('div', { class: 'wish' }, '희망 ' + names.wish.join(', ')) : null,
+    names.hard.length ? h('div', { class: 'warn' }, '어려움 ' + names.hard.join(', ')) : null) : null;
+  if (!p) return h('div', attrs, h('span', { class: 'empty' }, '비어 있음'), prefs);
   const g = L.itemProgress(S.items, p.owner);
   return h('div', attrs, h('div', { class: 'name' }, titleOf(p)), h('div', { class: 'who' }, dot(p.owner), p.owner),
     staffText(p) && h('div', { class: 'sub' }, '스태프 ' + staffText(p)), bookingView(p),
-    h('div', { class: 'sub' }, g.total ? '준비물 ' + g.ready + ' / ' + g.total + ' 준비 끝' : '준비물 없음'));
+    h('div', { class: 'sub' }, g.total ? '준비물 ' + g.ready + ' / ' + g.total + ' 준비 끝' : '준비물 없음'), prefs);
 }
 function renderTable() {
   $('title').textContent = '시간표';
-  const m = me();
-  put('tools', h('span', { class: 'sub nowrap' }, S.confirmed ? '확정' : '미확정'),
-    m && m.is_admin ? h('button', { class: 'btn' + (S.confirmed ? '' : ' primary'), onclick: async () => {
-      const on = !S.confirmed;
-      if (await ask(on ? '시간표를 확정할까요?' : '확정을 풀까요?', on ? '확정' : '풀기')) act('sgr_confirm', { p_on: on }); } }, S.confirmed ? '확정 풀기' : '확정') : null);
+  const on = managing();
+  put('tools', h('span', { class: 'sub nowrap', id: 'confirmed' }, S.confirmed ? '확정' : '미확정'),
+    slotsButton(),
+    L.canPlace(me()) ? h('button', { class: 'btn', 'aria-pressed': String(on), onclick: () => { adminMode = !adminMode; render(); } }, '관리자 모드') : null,
+    on ? h('button', { class: 'btn' + (S.confirmed ? '' : ' primary'), onclick: async () => {
+      const next = !S.confirmed;
+      if (await ask(next ? '시간표를 최종 확정할까요?' : '확정을 풀까요?', next ? '최종 확정' : '풀기')) act('sgr_confirm', { p_on: next }); } }, S.confirmed ? '확정 풀기' : '최종 확정') : null);
   const dayName = date => L.mdw(date);
   const grid = narrow.matches
     ? L.DAYS.map(([d, date]) => h('div', { class: 'dayblock sec' }, h('h2', null, dayName(date)),
@@ -807,7 +876,7 @@ function render() {
   hidePeek();
   const a = document.activeElement, typing = a && a.dataset && a.dataset.note ? { owner: a.dataset.note, inSheet: $('sheet').contains(a) } : null;
   const c = $('content'), y = c.scrollTop, side = document.querySelector('.todo'), sy = side ? side.scrollTop : 0;
-  ({ cal: renderCal, plan: renderPlan, table: renderTable })[view]();
+  ({ cal: renderCal, plan: renderPlan, table: renderTable, files: renderFiles })[view]();
   c.scrollTop = y; const s2 = document.querySelector('.todo'); if (s2) s2.scrollTop = sy;
   if ($('sheet').open && $('sheet').dataset.full) openFull($('sheet').dataset.full);   // 열어 둔 전체 보기도 새 내용으로
   if (typing) { const t = (typing.inSheet ? $('sheet') : c).querySelector('textarea[data-note="' + typing.owner + '"]'); if (t) t.focus(); }

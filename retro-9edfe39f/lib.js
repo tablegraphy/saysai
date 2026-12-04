@@ -28,7 +28,7 @@
 
   const canEditEvent = (me, e) => !!me && (e.created_by === me.name || (e.who || []).includes(me.name));
   const canDeleteEvent = (me, e) => !!me && e.created_by === me.name;
-  const canPlace = (me, owner, confirmed) => !!me && (me.is_admin || (me.name === owner && !confirmed));
+  const canPlace = me => !!me && !!me.is_admin;                    // 시간표 배치는 운영자만
   const canBook = (me, owner) => !!me && (me.is_admin || me.name === owner);
   const itemProgress = (items, owner) => {
     const mine = items.filter(i => i.owner === owner);
@@ -36,6 +36,10 @@
   };
   const byName = (list, key) => list.slice().sort((a, b) => a[key].localeCompare(b[key], 'ko'));   // 이름 가나다순
   const isHard = (p, slot) => (p.hard_slots || []).includes(slot);
+  const choice = (p, slot) => (p.wish_slots || []).includes(slot) ? 'wish' : isHard(p, slot) ? 'hard' : '';
+  const rank = { wish: 0, '': 1, hard: 2 };
+  const wishOrder = (list, slot) => list.slice().sort((a, b) => rank[choice(a, slot)] - rank[choice(b, slot)]);
+  const prefNames = (list, slot) => ({ wish: list.filter(p => choice(p, slot) === 'wish').map(p => p.owner), hard: list.filter(p => choice(p, slot) === 'hard').map(p => p.owner) });
   const slotLabel = id => { const s = SLOTS.find(x => x.id === id); return s ? mdw(s.date) + ' ' + s.time : ''; };
   function when(e) {
     let s = mdw(e.date_start);
@@ -44,5 +48,5 @@
     return s;
   }
   globalThis.SGR = { DOW, DAYS, TIMES, SLOTS, md, mdw, monthGrid, eventsOn, upcoming, finished, isOverdue,
-    canEditEvent, canDeleteEvent, canPlace, canBook, itemProgress, byName, isHard, slotLabel, when };
+    canEditEvent, canDeleteEvent, canPlace, canBook, itemProgress, byName, isHard, choice, wishOrder, prefNames, slotLabel, when };
 })();
