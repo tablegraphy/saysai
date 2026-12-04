@@ -86,6 +86,7 @@ table.cmp{border-collapse:collapse;table-layout:fixed;width:100%;min-width:960px
 .cmp tr>*:last-child{border-right:0}
 .cmp col.k{width:104px}
 .cmp thead th{position:sticky;top:0;background:#fff;z-index:2}
+.cmp thead th:first-child{left:0;z-index:3}
 .cmp tbody th{position:sticky;left:0;background:#fff;color:var(--sub);font-weight:500;font-size:13px;z-index:1}
 .who{display:flex;align-items:center;gap:7px;font-weight:600}
 .clamp{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
@@ -142,12 +143,6 @@ table.tt{border-collapse:collapse;table-layout:fixed;width:100%;min-width:640px}
 .prefs{font-size:12px;display:flex;flex-direction:column;gap:1px;margin-top:auto}
 .prefs .wish{color:var(--blue)}
 .pick{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)}
-
-/* 휴대폰 기획안: 사람별 묶음 */
-.pcard{padding:12px 14px 16px;border-bottom:8px solid var(--soft)}
-.pcard .top{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:1;background:#fff}
-.pcard h2{font-size:19px;margin:2px 0 6px;line-height:1.35}
-.plist .pcard .field{grid-template-columns:76px minmax(0,1fr);gap:10px;padding:10px 0}
 
 /* 자료 업로드 */
 .files{max-width:560px}
@@ -209,6 +204,10 @@ dialog #toast{bottom:16px}
   .todo{border-left:0;overflow:visible;padding:16px 14px 30px}
   .pad{padding:12px 14px 36px}
   .field{grid-template-columns:minmax(0,1fr);gap:4px}
+  table.cmp{width:calc(300vw - 152px);min-width:0;font-size:14px}   /* 항목 76 + 한 화면에 두 사람, 좌우로 밀어 본다 */
+  .cmp col.k{width:76px}
+  .cmp th,.cmp td{padding:9px 10px}
+  .cmp tbody th{border-right:1px solid var(--line)}
   .two{grid-template-columns:minmax(0,1fr)}
   dialog,dialog.wide,dialog.small{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:var(--r3) var(--r3) 0 0;max-height:92dvh}
   .dlg{max-height:92dvh}
@@ -232,10 +231,10 @@ dialog #toast{bottom:16px}
 <div id="toast" role="status"></div>
 <div id="peek" role="tooltip" hidden></div>
 
-<script src="lib.js?v=4"></script>
+<script src="lib.js?v=5"></script>
 <script>
 'use strict';
-const VERSION = 'v4';
+const VERSION = 'v5';
 const L = globalThis.SGR;
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 const CFG = {
@@ -300,7 +299,8 @@ let S = null, loading = false, loadSeq = 0;
 let session = (() => { try { return JSON.parse(sget('sgr_session')); } catch (e) { return null; } })();
 let view = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'cal';
 let ym = (() => { const m = today().slice(0, 7); return m >= '2026-12' && m <= '2027-03' ? m : '2026-12'; })();
-let planWho = null;                       // null = 비교
+let planWho = null;                       // 고른 사람. null 이면 PC 는 비교
+let planCmp = false;                      // 휴대폰에서 '전체 비교' 탭(기본은 사람별)
 let adminMode = false;                    // 시간표 배치하기(운영자만)
 const me = () => (S && session && S.members.find(m => m.name === session.name)) || null;
 const color = name => { const m = S.members.find(x => x.name === name); return m ? COLORS[(m.sort - 1) % COLORS.length] : '#aeaeb2'; };
@@ -727,7 +727,7 @@ function cellAttrs(label, key, p) {
     onkeydown: ev => { if (ev.key === 'Enter' && ev.target === ev.currentTarget) open(ev); },
     onmouseenter: ev => peekCell(ev.currentTarget, label, key, p.owner), onmouseleave: hidePeekSoon };
 }
-/* 한 사람의 기획안 내용 전부. 전체 보기 창과 휴대폰 목록이 같이 쓴다 */
+/* 전체 보기 창에 보이는 한 사람의 기획안 내용 전부 */
 function planRows(p) {
   const row = (k, v) => h('div', { class: 'field' }, h('div', { class: 'k' }, k), h('div', null, v));
   const text = v => orEmpty(v && h('p', { class: 'pre' }, v));
@@ -755,20 +755,19 @@ function openFull(owner) {
   d.dataset.full = owner;
   d.querySelector('.body').scrollTop = y;
 }
-const goPerson = name => { planWho = name; render(); $('content').scrollTop = 0; };
+const planTop = () => { render(); $('content').scrollTo(0, 0); };
+const goPerson = name => { planWho = name; planCmp = false; planTop(); };
+const showCompare = () => { planCmp = true; planTop(); };
 function renderPlan() {
   $('title').textContent = '기획안';
-  const mine = me();
-  put('tools', seg({ cmp: '비교', one: '사람별' }, planWho ? 'one' : 'cmp', k => goPerson(k === 'cmp' ? null : (me() ? me().name : S.proposals[0].owner))),
+  const mine = me(), who = planWho || (mine ? mine.name : S.proposals[0].owner);
+  const tabs = narrow.matches
+    ? seg({ one: '사람별', cmp: '전체 비교' }, planCmp ? 'cmp' : 'one', k => k === 'cmp' ? showCompare() : goPerson(who))
+    : seg({ cmp: '비교', one: '사람별' }, planWho ? 'one' : 'cmp', k => goPerson(k === 'cmp' ? null : who));
+  put('tools', tabs,
     mine ? slotsButton() : null,
     mine ? h('button', { class: 'btn primary', onclick: () => { goPerson(mine.name); editProposal(); } }, '내 기획안 고치기') : null);
-  if (planWho) return renderPerson(planWho);
-  if (narrow.matches) {                                  // 휴대폰: 사람마다 모든 내용을 한 덩어리로
-    return $('content').replaceChildren(h('div', { class: 'plist' }, S.proposals.map(p => h('section', { class: 'pcard', 'data-person': p.owner },
-      h('div', { class: 'top' }, h('button', { class: 'who', onclick: () => goPerson(p.owner) }, dot(p.owner), p.owner), h('span', { class: 'sub' }, PL_STATE[p.status])),
-      h('h2', null, p.title || h('span', { class: 'empty' }, '제목 비어 있음')),
-      planRows(p)))));
-  }
+  if (narrow.matches ? !planCmp : planWho) return renderPerson(who);
   $('content').replaceChildren(h('table', { class: 'cmp' },
     h('colgroup', null, h('col', { class: 'k' }), S.proposals.map(() => h('col'))),
     h('thead', null, h('tr', null, h('th'), S.proposals.map(p => h('th', null, h('button', { class: 'who', onclick: () => goPerson(p.owner) }, dot(p.owner), p.owner))))),
@@ -888,13 +887,13 @@ function render() {
   if (!S) return;
   hidePeek();
   const a = document.activeElement, typing = a && a.dataset && a.dataset.note ? { owner: a.dataset.note, inSheet: $('sheet').contains(a) } : null;
-  const c = $('content'), y = c.scrollTop, side = document.querySelector('.todo'), sy = side ? side.scrollTop : 0;
+  const c = $('content'), y = c.scrollTop, x = c.scrollLeft, side = document.querySelector('.todo'), sy = side ? side.scrollTop : 0;
   ({ cal: renderCal, plan: renderPlan, table: renderTable, files: renderFiles })[view]();
-  c.scrollTop = y; const s2 = document.querySelector('.todo'); if (s2) s2.scrollTop = sy;
+  c.scrollTop = y; c.scrollLeft = x; const s2 = document.querySelector('.todo'); if (s2) s2.scrollTop = sy;
   if ($('sheet').open && $('sheet').dataset.full) openFull($('sheet').dataset.full);   // 열어 둔 전체 보기도 새 내용으로
   if (typing) { const t = (typing.inSheet ? $('sheet') : c).querySelector('textarea[data-note="' + typing.owner + '"]'); if (t) t.focus(); }
 }
-function go(v) { view = v; if (v === 'plan') planWho = null; history.replaceState(null, '', '#' + v); render(); $('content').scrollTop = 0; }
+function go(v) { view = v; if (v === 'plan') { planWho = null; planCmp = false; } history.replaceState(null, '', '#' + v); render(); $('content').scrollTo(0, 0); }
 $('headme').addEventListener('click', openMe);
 narrow.addEventListener('change', render);
 $('content').addEventListener('scroll', hidePeek, true);
