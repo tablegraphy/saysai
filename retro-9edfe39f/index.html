@@ -96,8 +96,9 @@ table.cmp{border-collapse:collapse;table-layout:fixed;width:100%;min-width:960px
 .person .head h2{font-size:22px;margin:0;margin-right:auto;min-width:0}
 .field{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;padding:13px 0;border-bottom:1px solid var(--line)}
 .field>.k{color:var(--sub);font-size:13px}
-.addline{display:flex;gap:8px;margin-top:10px}
-.addline input{flex:1;min-width:0}
+.itemadd{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.itemadd .line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.itemadd .line>.btn{margin-left:auto}
 
 /* 비교 칸: 올리면 그 칸 전체, 누르면 기획안 전체 */
 [data-cell]{cursor:pointer}
@@ -206,6 +207,8 @@ dialog #toast{bottom:16px}
   .field{grid-template-columns:minmax(0,1fr);gap:4px}
   table.cmp{width:calc(300vw - 152px);min-width:0;font-size:14px}   /* 항목 76 + 한 화면에 두 사람, 좌우로 밀어 본다 */
   .cmp col.k{width:76px}
+  .itemadd .seg{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .itemadd .line>.btn{width:100%}
   .row button.t{min-height:44px}
   .cmp th,.cmp td{padding:9px 10px}
   .cmp tbody th{border-right:1px solid var(--line)}
@@ -227,15 +230,16 @@ dialog #toast{bottom:16px}
   <nav id="tabs" aria-label="아래 메뉴"></nav>
 </div>
 <dialog id="sheet"></dialog>
+<dialog id="item"></dialog>
 <dialog id="ask" class="small"></dialog>
 <dialog id="auth" class="small"></dialog>
 <div id="toast" role="status"></div>
 <div id="peek" role="tooltip" hidden></div>
 
-<script src="lib.js?v=6"></script>
+<script src="lib.js?v=7"></script>
 <script>
 'use strict';
-const VERSION = 'v6';
+const VERSION = 'v7';
 const L = globalThis.SGR;
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 const CFG = {
@@ -289,7 +293,7 @@ const narrow = matchMedia('(max-width:760px)');
 let toastTimer;
 const TOAST = $('toast');
 function toast(text) {
-  const t = TOAST, top = ['auth', 'ask', 'sheet'].map($).find(d => d.open);
+  const t = TOAST, top = ['auth', 'ask', 'item', 'sheet'].map($).find(d => d.open);
   (top || document.body).append(t);
   t.textContent = text; t.style.display = 'block';
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3200);
@@ -326,7 +330,7 @@ async function load() {
   try {
     const next = await rpc('sgr_state', { p_key: KEY });
     if (seq !== loadSeq) return;
-    if (next.ok === false) { S = null; ['sheet', 'ask', 'auth'].forEach(close); $('tools').replaceChildren(); $('content').replaceChildren(h('div', { class: 'center' }, MSG.link)); return; }
+    if (next.ok === false) { S = null; ['sheet', 'item', 'ask', 'auth'].forEach(close); $('tools').replaceChildren(); $('content').replaceChildren(h('div', { class: 'center' }, MSG.link)); return; }
     sset('sgr_key', KEY); next.proposals = L.byName(next.proposals, 'owner'); S = next; render();
   } catch (e) {
     if (seq !== loadSeq) return;
@@ -380,6 +384,7 @@ function seg(options, value, onpick) {
   const draw = v => box.replaceChildren(...Object.entries(options).map(([k, label]) =>
     h('button', { type: 'button', 'aria-pressed': String(k === v), onclick: () => { box.value = k; draw(k); if (onpick) onpick(k); } }, label)));
   box.value = value; draw(value);
+  box.set = v => { box.value = v; draw(v); };
   return box;
 }
 function multi(options, selected) {                     // 여러 개를 켜고 끄는 선택
@@ -603,11 +608,34 @@ function editItem(i) {
   const err = h('p', { class: 'err', role: 'alert' });
   const save = h('button', { class: 'btn primary', onclick: () => submit(save, async () => {
     if (!name.value.trim()) { err.textContent = '이름을 적어 주세요'; return; }
-    if (await act('sgr_item_save', { p: { id: i.id, name: name.value, kind: kind.value, assignee: who.value, status: state.value } }, err)) close('sheet');
+    if (await act('sgr_item_save', { p: { id: i.id, name: name.value, kind: kind.value, assignee: who.value, status: state.value } }, err)) close('item');
   }) }, '저장');
-  openDialog('sheet', '준비물 고치기', [field('이름', name), group('구분', kind), group('상태', state), field('담당 (선택)', who), err], [
-    h('button', { class: 'btn danger left', onclick: async () => { if (await ask('이 준비물을 지울까요?', '지우기') && await act('sgr_item_delete', { p_id: i.id }, err)) close('sheet'); } }, '지우기'),
-    h('button', { class: 'btn', onclick: () => close('sheet') }, '취소'), save]);
+  openDialog('item', '준비물 고치기', [field('이름', name), group('구분', kind), group('상태', state), field('담당 (선택)', who), err], [
+    h('button', { class: 'btn danger left', onclick: async () => { if (await ask('이 준비물을 지울까요?', '지우기') && await act('sgr_item_delete', { p_id: i.id }, err)) close('item'); } }, '지우기'),
+    h('button', { class: 'btn', onclick: () => close('item') }, '취소'), save], 'mid');
+}
+/* ── 준비물 추가: 사람별 화면과 고치기 창이 같이 쓴다. 적던 이름과 고른 상태는 다시 그려도 남긴다 ── */
+const itemDraft = {};
+const draftOf = owner => itemDraft[owner] || (itemDraft[owner] = { name: '', status: 'tbd' });
+const syncAdders = () => document.querySelectorAll('.itemadd').forEach(f => f.sync());
+async function addItem(owner, errBox) {
+  const d = draftOf(owner), name = d.name.trim(), status = d.status;
+  if (!name) return true;
+  if (me() && me().name !== owner) { toast(owner + '님으로 들어와야 추가할 수 있어요'); return false; }
+  d.name = ''; d.status = 'tbd';
+  const ok = await act('sgr_item_save', { p: { name, kind: 'tbd', status } }, errBox);
+  if (!ok) Object.assign(d, { name, status });
+  syncAdders();
+  return ok;
+}
+function itemAdder(owner) {
+  const d = draftOf(owner);
+  const name = h('input', { type: 'text', maxlength: '80', placeholder: '준비물 이름', 'aria-label': '새 준비물', value: d.name, oninput: ev => { d.name = ev.target.value; } });
+  const state = seg(ITEM_STATE, d.status, v => { d.status = v; });
+  const send = h('button', { class: 'btn', type: 'submit' }, '추가');
+  const form = h('form', { class: 'itemadd', onsubmit: ev => { ev.preventDefault(); submit(send, () => addItem(owner)); } }, name, h('div', { class: 'line' }, state, send));
+  form.sync = () => { name.value = d.name; state.set(d.status); };
+  return form;
 }
 function editProposal() {
   const p = proposal(me().name);
@@ -624,12 +652,14 @@ function editProposal() {
     if (me() && me().name !== p.owner) { err.textContent = p.owner + '님으로 들어와야 저장할 수 있어요'; return; }
     if (state.value !== 'none' && !title.value.trim()) { err.textContent = '제목을 적어 주세요'; return; }
     if (cap.validity.badInput || (cap.value && !/^[1-8]$/.test(cap.value))) { err.textContent = '정원은 1~8명이에요'; return; }
+    if (!await addItem(p.owner, err)) return;          // 적어 두고 '추가'를 안 누른 준비물도 함께
     const body = { title: title.value, intro: intro.value, flow: flow.value, capacity: cap.value, staff: staff.get(), staff_extra: extra.value, ask_on_booking: askb.value, status: state.value };
     if (await act('sgr_proposal_save', { p: body }, err)) close('sheet');
   }) }, '저장');
   openDialog('sheet', '내 기획안', [
     field('제목', title), field('소개', intro), field('진행 순서', flow),
     field('참가 정원 (스태프를 뺀 유료 참가자, 최대 8)', cap), group('참여 스태프', staff), field('그 밖의 스태프', extra),
+    group('준비물 (추가하면 바로 저장)', [h('div', { 'data-itemlist': p.owner }, itemsView(p, true)), itemAdder(p.owner)]),
     field('예약할 때 참가자에게 받을 것', askb), group('상태', state), err
   ], [h('button', { class: 'btn', onclick: () => close('sheet') }, '취소'), save], 'wide');
 }
@@ -769,14 +799,8 @@ function renderPlan() {
 }
 function renderPerson(name) {
   const p = proposal(name), mine = !!me() && me().name === name;
-  const draft = document.querySelector('.addline input');
-  const typed = draft && draft.dataset.owner === name ? draft.value : '', focused = draft && document.activeElement === draft;
-  const add = h('input', { type: 'text', maxlength: '80', placeholder: '준비물 이름', 'aria-label': '새 준비물', 'data-owner': name, value: typed });
-  const addForm = mine && h('form', { class: 'addline', onsubmit: ev => { ev.preventDefault(); const b = ev.submitter || ev.target.querySelector('button'); submit(b, async () => {
-    const v = add.value.trim(); if (!v) return;
-    add.value = '';
-    if (!await act('sgr_item_save', { p: { name: v, kind: 'tbd', status: 'tbd' } })) { const now = document.querySelector('.addline input'); if (now) now.value = v; }
-  }); } }, add, h('button', { class: 'btn', type: 'submit' }, '추가'));
+  const at = document.activeElement, focused = !!at && $('content').contains(at) && at.matches('.itemadd input');
+  const addForm = mine ? itemAdder(name) : null;
   const row = (k, v) => h('div', { class: 'field' }, h('div', { class: 'k' }, k), h('div', null, v));
   const text = v => orEmpty(v && h('p', { class: 'pre' }, v));
   $('content').replaceChildren(h('div', { class: 'pad person' },
@@ -795,7 +819,7 @@ function renderPerson(name) {
     row('예약 때 받을 것', text(p.ask_on_booking)),
     row('예약현황', [bookingView(p), p.booked_memo && h('div', null, p.booked_memo), p.booked_at && h('div', { class: 'sub' }, '마지막 수정 ' + p.booked_by + ', ' + stamp(p.booked_at))]),
     row('의견', noteBox(name))));
-  if (focused && mine) add.focus();
+  if (focused && addForm) addForm.querySelector('input').focus();
 }
 
 /* ── 시간표: 배치와 확정은 운영자가 '배치하기'를 켜고 한다 ── */
@@ -885,6 +909,7 @@ function render() {
   ({ cal: renderCal, plan: renderPlan, table: renderTable, files: renderFiles })[view]();
   c.scrollTop = y; c.scrollLeft = x; const s2 = document.querySelector('.todo'); if (s2) s2.scrollTop = sy;
   if ($('sheet').open && $('sheet').dataset.full) openFull($('sheet').dataset.full);   // 열어 둔 전체 보기도 새 내용으로
+  if ($('sheet').open) $('sheet').querySelectorAll('[data-itemlist]').forEach(box => box.replaceChildren(...[itemsView(proposal(box.dataset.itemlist), true)].flat()));   // 고치기 창은 준비물 목록만
   if (typing) { const t = (typing.inSheet ? $('sheet') : c).querySelector('textarea[data-note="' + typing.owner + '"]'); if (t) t.focus(); }
 }
 function go(v) { view = v; if (v === 'plan') { planWho = null; planCmp = false; } history.replaceState(null, '', '#' + v); render(); $('content').scrollTo(0, 0); }
