@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ffffff">
+<title>서교국제회고전 준비</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --ink:#1d1d1f; --sub:#6e6e73; --line:#e5e5ea; --soft:#f5f5f7; --blue:#0066cc; --blue-soft:#e8f2fd; --red:#c9252d;
+  --r1:6px; --r2:10px; --r3:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:14px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",system-ui,sans-serif;color:var(--ink);background:#fff;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:anywhere}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+
+#app{display:grid;grid-template-columns:216px minmax(0,1fr);height:100dvh}
+#side{background:var(--soft);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 10px 12px;min-height:0}
+#side .brand{font-weight:600;font-size:15px;padding:0 10px 16px}
+.nav{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:var(--r1);width:100%}
+.nav svg{width:18px;height:18px;flex:none;stroke:var(--blue);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.nav[aria-current="page"]{background:#e3e3e8;font-weight:600}
+#side .me{margin-top:auto}
+main{display:flex;flex-direction:column;min-width:0;min-height:0}
+header{display:flex;align-items:center;gap:12px;padding:14px 24px;border-bottom:1px solid var(--line);flex-wrap:wrap;min-height:63px}
+header h1{font-size:20px;font-weight:700;margin:0;margin-right:auto;letter-spacing:-.01em}
+#tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#headme{display:none}
+#content{flex:1;overflow:auto;min-height:0}
+#tabs{display:none}
+
+.btn{padding:6px 12px;border-radius:var(--r1);border:1px solid var(--line);background:#fff;text-align:center;white-space:nowrap}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.danger{color:var(--red)}
+.btn.link{border:0;color:var(--blue);padding-left:4px;padding-right:4px}
+.btn[disabled]{opacity:.45;cursor:default}
+.seg{display:inline-flex;background:var(--soft);border-radius:var(--r2);padding:2px;gap:2px;flex-wrap:wrap}
+.seg button{padding:4px 14px;border-radius:8px;text-align:center}
+.seg button[aria-pressed="true"]{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.14);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid var(--line);border-radius:var(--r2)}
+.chip[aria-pressed="true"]{background:var(--blue-soft);border-color:var(--blue);color:var(--blue);font-weight:600}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;background:#aeaeb2}
+.sub{color:var(--sub)}
+.empty{color:var(--sub)}
+.warn{color:var(--red)}
+.nowrap{white-space:nowrap}
+
+/* 일정 */
+.cal-wrap{display:grid;grid-template-columns:minmax(0,1fr) 320px;height:100%}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(104px,1fr);min-height:100%;grid-template-rows:30px}
+.cal .dow{padding:6px 8px;text-align:right;color:var(--sub);font-size:12px;border-bottom:1px solid var(--line)}
+.day{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:4px;min-width:0;display:flex;flex-direction:column;gap:2px;cursor:pointer}
+.day:nth-child(7n){border-right:0}
+.day:hover{background:#fbfbfd}
+.day.out .num{color:#a1a1a6}
+.num{align-self:flex-end;min-width:24px;height:24px;border-radius:12px;display:grid;place-items:center;font-size:13px;padding:0 4px}
+.day.today .num{background:var(--blue);color:#fff;font-weight:600}
+.ev{display:flex;align-items:center;gap:5px;padding:2px 5px;border-radius:var(--r1);font-size:12px;width:100%;min-width:0;background:var(--soft)}
+.ev span:last-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:left;line-height:1.3}
+.ev.done{color:var(--sub);text-decoration:line-through}
+.more{font-size:11px;color:var(--sub);padding-left:5px}
+.marks{display:none}
+.todo{border-left:1px solid var(--line);overflow:auto;padding:14px 18px 40px}
+.todo h2,.sec h2{font-size:13px;font-weight:600;color:var(--sub);margin:0 0 4px}
+.row{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.row .grow{flex:1;min-width:0}
+.row .t{display:block;width:100%;text-align:left}
+.row .t b{font-weight:600;display:block}
+select.state{border:1px solid var(--line);border-radius:var(--r1);background:#fff;padding:3px 6px;flex:none}
+.state-text{flex:none;color:var(--sub);font-size:13px}
+details{margin-top:18px} summary{cursor:pointer;color:var(--sub);padding:8px 0}
+
+/* 기획안 */
+.pad{padding:18px 24px 48px}
+table.cmp{border-collapse:collapse;table-layout:fixed;width:100%;min-width:960px}
+.cmp th,.cmp td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);vertical-align:top;text-align:left;padding:10px 12px}
+.cmp tr>*:last-child{border-right:0}
+.cmp col.k{width:104px}
+.cmp thead th{position:sticky;top:0;background:#fff;z-index:2}
+.cmp tbody th{position:sticky;left:0;background:#fff;color:var(--sub);font-weight:500;font-size:13px;z-index:1}
+.who{display:flex;align-items:center;gap:7px;font-weight:600}
+.clamp{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.pre{white-space:pre-line;margin:0}
+.person{max-width:760px}
+.person .head{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin:18px 0 6px}
+.person .head h2{font-size:22px;margin:0;margin-right:auto;min-width:0}
+.field{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;padding:13px 0;border-bottom:1px solid var(--line)}
+.field>.k{color:var(--sub);font-size:13px}
+.addline{display:flex;gap:8px;margin-top:10px}
+.addline input{flex:1;min-width:0}
+
+/* 시간표 */
+table.tt{border-collapse:collapse;table-layout:fixed;width:100%;min-width:640px}
+.tt th{font-size:13px;font-weight:600;text-align:left;padding:8px 12px;border-bottom:1px solid var(--line)}
+.tt col.k{width:100px}
+.tt tbody th{vertical-align:top;color:var(--sub);font-weight:500;padding-top:16px}
+.tt td{border-bottom:1px solid var(--line);border-left:1px solid var(--line);vertical-align:top;padding:8px;height:150px}
+.slot{height:100%;min-height:96px;border-radius:var(--r2);padding:10px 12px;cursor:pointer;display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.slot:hover{background:var(--soft)}
+.slot.full{background:var(--soft)}
+.slot.full:hover{background:#ededf0}
+.slot .name{font-size:16px;font-weight:600;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.book{color:var(--blue);padding:2px 0;font-weight:600}
+.book.ro{color:var(--ink)}
+.loose{margin-top:26px;max-width:640px}
+.dayblock{margin-bottom:22px}
+.dayblock .line{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+
+/* 창 */
+dialog{border:0;padding:0;border-radius:var(--r3);width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 40px);box-shadow:0 18px 60px rgba(0,0,0,.24);color:var(--ink)}
+dialog.wide{width:min(640px,calc(100vw - 24px))}
+dialog.small{width:min(340px,calc(100vw - 24px))}
+dialog::backdrop{background:rgba(0,0,0,.18)}
+.dlg{display:flex;flex-direction:column;max-height:calc(100dvh - 40px)}
+.dlg h3{margin:0;padding:18px 20px 4px;font-size:16px}
+.dlg .body{padding:8px 20px 16px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.dlg .foot{display:flex;gap:8px;justify-content:flex-end;padding:12px 20px;border-top:1px solid var(--line)}
+.dlg .foot .left{margin-right:auto}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--sub)}
+.f .ctl,.f input,.f textarea,.f select{color:var(--ink);font-size:14px}
+.group{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--sub)}
+.group>div{color:var(--ink);font-size:14px}
+input[type=text],input[type=date],input[type=time],input[type=number],input[type=password],textarea,select.wide{border:1px solid #d2d2d7;border-radius:var(--r1);padding:7px 9px;background:#fff;width:100%;min-width:0}
+textarea{resize:vertical;min-height:76px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.err{color:var(--red);min-height:0;margin:0}
+.err:empty{display:none}
+.names{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.names .btn{padding:12px 6px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d1d1f;color:#fff;padding:9px 16px;border-radius:var(--r2);font-size:13px;display:none;max-width:calc(100vw - 32px);z-index:5}
+dialog #toast{bottom:16px}
+.center{display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;height:100%;padding:40px;text-align:center}
+
+@media (max-width:760px){
+  body{font-size:15px}
+  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  #side{display:none}
+  header{padding:10px 14px;gap:8px}
+  #headme{display:inline-block}
+  #tools{width:100%;order:3}
+  #tools:empty{display:none}
+  #tabs{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:var(--soft);padding-bottom:env(safe-area-inset-bottom)}
+  #tabs .nav{flex-direction:column;gap:2px;justify-content:center;min-height:54px;font-size:11px;border-radius:0}
+  #tabs .nav[aria-current="page"]{background:none;color:var(--blue)}
+  #tabs .nav svg{width:22px;height:22px;stroke:currentColor}
+  .btn,.seg button,.chip,select.state,.book,summary{min-height:44px}
+  .btn,.seg button{display:inline-flex;align-items:center;justify-content:center}
+  .names .btn{width:100%}
+  button.who{min-height:44px!important}
+  .row.cmpm{align-items:center}
+  input[type=text],input[type=date],input[type=time],input[type=number],input[type=password],select.wide{min-height:44px;font-size:16px}
+  textarea{font-size:16px}
+  .cal-wrap{display:block;height:auto}
+  .cal{grid-auto-rows:56px;min-height:0}
+  .day{align-items:center;padding:3px 0}
+  .num{align-self:center}
+  .day .ev,.day .more{display:none}
+  .marks{display:flex;gap:3px;justify-content:center}
+  .todo{border-left:0;overflow:visible;padding:16px 14px 30px}
+  .pad{padding:12px 14px 36px}
+  .field{grid-template-columns:minmax(0,1fr);gap:4px}
+  .two{grid-template-columns:minmax(0,1fr)}
+  dialog,dialog.wide,dialog.small{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:var(--r3) var(--r3) 0 0;max-height:92dvh}
+  .dlg{max-height:92dvh}
+  .dlg .foot{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+  #toast{bottom:76px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side" aria-label="사이드바"><div class="brand">서교국제회고전</div><nav id="sidenav" aria-label="메뉴"></nav><div class="me" id="sideme"></div></aside>
+  <main>
+    <header><h1 id="title">일정</h1><div id="tools"></div><button type="button" class="btn link" id="headme">이름 고르기</button></header>
+    <div id="content"><div class="center sub">불러오는 중</div></div>
+  </main>
+  <nav id="tabs" aria-label="아래 메뉴"></nav>
+</div>
+<dialog id="sheet"></dialog>
+<dialog id="ask" class="small"></dialog>
+<dialog id="auth" class="small"></dialog>
+<div id="toast" role="status"></div>
+
+<script src="lib.js?v=1"></script>
+<script>
+'use strict';
+const VERSION = 'v1';
+const L = globalThis.SGR;
+const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
+const CFG = {
+  url: (LOCAL && new URLSearchParams(location.search).get('api')) || 'https://zoyufmawgmjzltykhbdl.supabase.co',
+  key: 'sb_publishable_0Blcnfa2_UnzeZ2zNx6K6g_MD2sODTc'   // 공개 키. 이 키로는 sgr_ 함수만 부를 수 있다.
+};
+/* 받은 링크의 ?k= 열쇠. 한 번 열면 이 기기가 기억한다(홈 화면에 추가해도 열리게). 코드에는 열쇠를 넣지 않는다. */
+const KEY = new URLSearchParams(location.search).get('k') || (() => { try { return localStorage.getItem('sgr_key'); } catch (e) { return null; } })() || '';
+const COLORS = ['#ff9500', '#af52de', '#34c759', '#ff2d55', '#5856d6', '#00a3b4'];
+const EV_STATE = { todo: '시작 전', doing: '하는 중', done: '끝', later: '미룸' };
+const PL_STATE = { none: '안 냄', draft: '작성 중', submitted: '제출' };
+const ITEM_STATE = { need: '필요', doing: '준비 중', ready: '준비 끝' };
+const KIND = { venue: '현장 준비', bring: '참가자 지참', tbd: '미정' };
+const MSG = {
+  auth: '번호를 다시 넣어 주세요', forbidden: '고칠 수 없는 항목이에요', invalid: '입력한 값을 확인해 주세요',
+  taken: '이미 다른 세션이 있는 칸이에요', confirmed: '확정된 시간표는 운영자만 바꿀 수 있어요', not_found: '이미 지워진 항목이에요',
+  bad_pin: '번호가 맞지 않아요', bad_format: '숫자 4자리를 넣어 주세요', locked: '여러 번 틀려서 10분 뒤에 다시 할 수 있어요',
+  no_member: '없는 이름이에요', link: '받은 링크로 다시 열어 주세요', network: '서버에 닿지 못했어요. 다시 시도해 주세요'
+};
+const ICON = {
+  cal: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2.5"/><path d="M3 8h14M7 2.5v3M13 2.5v3"/></svg>',
+  plan: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.8h7l3.5 3.5V16a1.2 1.2 0 0 1-1.2 1.2H5.7A1.2 1.2 0 0 1 4.500 16V3.300M7 9.500h6M7 12.800h6"/></svg>',
+  table: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3.500" width="14" height="13" rx="2.500"/><path d="M10 3.500v13M3 8.500h14M3 12.500h14"/></svg>'
+};
+const VIEWS = { cal: '일정', plan: '기획안', table: '시간표' };
+
+/* ── 작은 도구 ── */
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  if (tag === 'button') e.type = 'button';
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'class') e.className = v;
+    else if (k === 'value') e.value = v;
+    else if (k === 'html') e.innerHTML = v;               // 고정 아이콘에만 쓴다
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat(3)) if (c != null && c !== false) e.append(c.nodeType ? c : String(c));
+  return e;
+}
+const put = (id, ...kids) => $(id).replaceChildren(...kids.filter(k => k != null && k !== false));   // replaceChildren 은 null 을 글자로 넣는다
+function sget(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function sset(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { /* 저장이 막혀도 화면은 동작 */ } }
+const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);   // 한국 날짜
+const stamp = s => { const d = new Date(new Date(s).getTime() + 9 * 3600e3).toISOString(); return L.md(d.slice(0, 10)) + ' ' + d.slice(11, 16); };
+const narrow = matchMedia('(max-width:760px)');
+let toastTimer;
+const TOAST = $('toast');
+function toast(text) {
+  const t = TOAST, top = ['auth', 'ask', 'sheet'].map($).find(d => d.open);
+  (top || document.body).append(t);
+  t.textContent = text; t.style.display = 'block';
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3200);
+}
+
+/* ── 상태 ── */
+let S = null, loading = false, loadSeq = 0;
+let session = (() => { try { return JSON.parse(sget('sgr_session')); } catch (e) { return null; } })();
+let view = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'cal';
+let ym = (() => { const m = today().slice(0, 7); return m >= '2026-12' && m <= '2027-03' ? m : '2026-12'; })();
+let planWho = null;                       // null = 비교
+const me = () => (S && session && S.members.find(m => m.name === session.name)) || null;
+const color = name => { const m = S.members.find(x => x.name === name); return m ? COLORS[(m.sort - 1) % COLORS.length] : '#aeaeb2'; };
+const dot = name => h('span', { class: 'dot', style: 'background:' + color(name) });
+const proposal = name => S.proposals.find(p => p.owner === name);
+const titleOf = p => p.title || p.owner + '님 세션';
+
+/* ── 서버 ── */
+async function rpc(fn, args) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 10000);
+  try {
+    const r = await fetch(CFG.url + '/rest/v1/rpc/' + fn, {
+      method: 'POST', signal: ctl.signal, body: JSON.stringify(args || {}),
+      headers: { apikey: CFG.key, Authorization: 'Bearer ' + CFG.key, 'Content-Type': 'application/json' }
+    });
+    if (!r.ok) throw new Error(r.status + ' ' + (await r.text()).slice(0, 200));
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+async function load() {
+  const seq = ++loadSeq; loading = true;
+  try {
+    const next = await rpc('sgr_state', { p_key: KEY });
+    if (seq !== loadSeq) return;
+    if (next.ok === false) { S = null; ['sheet', 'ask', 'auth'].forEach(close); $('tools').replaceChildren(); $('content').replaceChildren(h('div', { class: 'center' }, MSG.link)); return; }
+    sset('sgr_key', KEY); S = next; render();
+  } catch (e) {
+    if (seq !== loadSeq) return;
+    if (S) toast('새로 읽지 못했어요'); else failScreen();
+  } finally { if (seq === loadSeq) loading = false; }
+}
+function failScreen() {
+  $('content').replaceChildren(h('div', { class: 'center' }, h('div', null, '불러오지 못했어요'),
+    h('button', { class: 'btn primary', onclick: () => { $('content').replaceChildren(h('div', { class: 'center sub' }, '불러오는 중')); load(); } }, '다시 시도')));
+}
+/* 로그인이 필요한 저장. 성공하면 새로 읽고 true. 실패하면 이유를 보여 주고 false(열어 둔 창의 글은 그대로). */
+async function act(fn, args, errBox) {
+  const fail = code => { const m = MSG[code] || MSG.network; if (errBox) errBox.textContent = m; else toast(m); return false; };
+  if (!session) { openLogin(); return false; }
+  let r;
+  try { r = await rpc(fn, Object.assign({ p_token: session.token }, args)); } catch (e) { return fail('network'); }
+  if (!r.ok) {
+    if (r.error === 'auth') { const name = session && session.name; setSession(null); await load(); openLogin(name); return fail('auth'); }
+    if (['taken', 'confirmed', 'not_found', 'forbidden'].includes(r.error)) load();
+    return fail(r.error);
+  }
+  await load();
+  return true;
+}
+function setSession(v) { session = v; sset('sgr_session', v ? JSON.stringify(v) : null); if (S) render(); }
+function needMe(then) { if (me()) then(); else openLogin(null, then); }
+
+/* ── 창 ── */
+function openDialog(id, title, body, foot, cls) {
+  const d = $(id);
+  d.className = cls || (id === 'sheet' ? '' : 'small');
+  d.replaceChildren(h('div', { class: 'dlg' }, h('h3', null, title), h('div', { class: 'body' }, body), foot && h('div', { class: 'foot' }, foot)));
+  if (!d.open) d.showModal();
+  return d;
+}
+const close = id => $(id).close();
+function ask(text, okLabel) {
+  return new Promise(res => {
+    let ok = false;
+    const d = openDialog('ask', text, [], [
+      h('button', { class: 'btn', onclick: () => close('ask') }, '취소'),
+      h('button', { class: 'btn primary', onclick: () => { ok = true; close('ask'); } }, okLabel)]);
+    d.addEventListener('close', () => res(ok), { once: true });
+  });
+}
+function seg(options, value, onpick) {
+  const box = h('div', { class: 'seg', role: 'group' });
+  const draw = v => box.replaceChildren(...Object.entries(options).map(([k, label]) =>
+    h('button', { type: 'button', 'aria-pressed': String(k === v), onclick: () => { box.value = k; draw(k); if (onpick) onpick(k); } }, label)));
+  box.value = value; draw(value);
+  return box;
+}
+function multi(options, selected) {                     // 여러 개를 켜고 끄는 선택
+  const set = new Set(selected);
+  const box = h('div', { class: 'chips' }, options.map(([k, label, c]) => {
+    const b = h('button', { type: 'button', class: 'chip', 'aria-pressed': String(set.has(k)), onclick: () => {
+      set.has(k) ? set.delete(k) : set.add(k); b.setAttribute('aria-pressed', String(set.has(k))); } },
+      c && h('span', { class: 'dot', style: 'background:' + c }), label);
+    return b;
+  }));
+  box.get = () => options.map(o => o[0]).filter(k => set.has(k));
+  return box;
+}
+const field = (label, ctl) => h('label', { class: 'f' }, label, ctl);
+const group = (label, ctl) => h('div', { class: 'group' }, label, h('div', null, ctl));
+const memberChoices = except => S.members.filter(m => m.name !== except).map(m => [m.name, m.name, color(m.name)]);
+async function submit(btn, job) { if (btn.disabled) return; btn.disabled = true; try { await job(); } finally { btn.disabled = false; } }
+
+/* ── 이름과 번호 ── */
+function openLogin(preset, then) {
+  if (!S) return;
+  if (preset) return pinStep(preset, then);
+  openDialog('auth', '누구세요?', h('div', { class: 'names' }, S.members.map(m =>
+    h('button', { class: 'btn', onclick: () => pinStep(m.name, then) }, m.name))),
+    h('button', { class: 'btn', onclick: () => close('auth') }, '보기만 하기'));
+}
+function pinStep(name, then) {
+  const m = S.members.find(x => x.name === name), first = !m.has_pin;
+  const mk = label => h('input', { type: 'password', inputmode: 'numeric', maxlength: '4', autocomplete: 'off', 'aria-label': label });
+  const a = mk('번호 4자리'), b = first ? mk('번호 한 번 더') : null, err = h('p', { class: 'err' });
+  const ok = h('button', { class: 'btn primary', type: 'submit' }, '확인');
+  const form = h('form', { style: 'display:flex;flex-direction:column;gap:10px', onsubmit: ev => { ev.preventDefault(); submit(ok, async () => {
+    if (!/^[0-9]{4}$/.test(a.value)) { err.textContent = MSG.bad_format; return; }
+    if (first && a.value !== b.value) { err.textContent = '두 번호가 달라요'; return; }
+    let r;
+    try { r = await rpc('sgr_login', { p_key: KEY, p_name: name, p_pin: a.value }); } catch (e) { err.textContent = MSG.network; return; }
+    if (!r.ok) { err.textContent = MSG[r.error] || MSG.network; a.value = ''; if (b) b.value = ''; a.focus(); return; }
+    close('auth'); setSession({ name: r.name, token: r.token }); await load(); if (then) then();
+  }); } },
+    field(first ? '처음이라 번호를 정해요 (숫자 4자리)' : '번호 4자리', a), b && field('한 번 더', b), err,
+    h('div', { style: 'display:flex;gap:8px;justify-content:flex-end' }, h('button', { class: 'btn', type: 'button', onclick: () => openLogin(null, then) }, '이름 다시 고르기'), ok));
+  openDialog('auth', name, form);
+  a.focus();
+}
+function openMe() {
+  if (!me()) return openLogin();
+  const body = [h('button', { class: 'btn', onclick: async () => {
+    const t = session.token; close('sheet'); setSession(null); rpc('sgr_logout', { p_token: t }).catch(() => {}); openLogin(); } }, '다른 이름으로')];
+  if (me().is_admin) body.push(group('번호 초기화', S.members.filter(m => m.has_pin && m.name !== me().name).map(m =>
+    h('button', { class: 'chip', style: 'margin:0 6px 6px 0', onclick: async () => {
+      if (await ask(m.name + '님의 번호를 초기화할까요?', '초기화') && await act('sgr_reset_pin', { p_name: m.name })) openMe();
+    } }, m.name))));
+  openDialog('sheet', me().name, body, h('button', { class: 'btn', onclick: () => close('sheet') }, '닫기'), 'small');
+}
+
+/* ── 일정 ── */
+function evPayload(e) { return { id: e.id, title: e.title, date_start: e.date_start, date_end: e.date_end, time_start: e.time_start, time_end: e.time_end, who: e.who, memo: e.memo, status: e.status }; }
+function editEvent(e, date) {
+  const m = me();
+  if (e && !L.canEditEvent(m, e)) {
+    return openDialog('sheet', e.title, [
+      h('div', null, L.when(e)), h('div', null, EV_STATE[e.status]),
+      h('div', null, e.who.length ? '담당 ' + e.who.join(', ') : h('span', { class: 'empty' }, '담당 없음')),
+      e.memo && h('p', { class: 'pre' }, e.memo), h('div', { class: 'sub' }, '만든 사람 ' + e.created_by)],
+      [!m && h('button', { class: 'btn link left', onclick: () => { close('sheet'); openLogin(null, () => editEvent(S.events.find(x => x.id === e.id) || e)); } }, '이름 고르기'),
+       h('button', { class: 'btn', onclick: () => close('sheet') }, '닫기')]);
+  }
+  if (!m) return openLogin(null, () => editEvent(e, date));
+  const title = h('input', { type: 'text', maxlength: '80', value: e ? e.title : '', name: 'title' });
+  const d1 = h('input', { type: 'date', value: e ? e.date_start : date || '', min: '2026-11-01', max: '2027-03-31', name: 'date_start' });
+  const d2 = h('input', { type: 'date', value: (e && e.date_end) || '', min: '2026-11-01', max: '2027-03-31', name: 'date_end' });
+  const t1 = h('input', { type: 'time', value: (e && e.time_start) || '', name: 'time_start' });
+  const t2 = h('input', { type: 'time', value: (e && e.time_end) || '', name: 'time_end' });
+  const state = seg(EV_STATE, e ? e.status : 'todo');
+  const who = multi(memberChoices(), e ? e.who : []);
+  const memo = h('textarea', { maxlength: '600', value: e ? e.memo : '', name: 'memo' });
+  const err = h('p', { class: 'err', role: 'alert' });
+  const save = h('button', { class: 'btn primary', onclick: () => submit(save, async () => {
+    if (!title.value.trim()) { err.textContent = '제목을 적어 주세요'; return; }
+    if (!d1.value) { err.textContent = '날짜를 골라 주세요'; return; }
+    if (d2.value && d2.value < d1.value) { err.textContent = '끝 날짜가 시작보다 빨라요'; return; }
+    const p = { id: e ? e.id : null, title: title.value, date_start: d1.value, date_end: d2.value, time_start: t1.value, time_end: t2.value, who: who.get(), memo: memo.value, status: state.value };
+    if (await act('sgr_event_save', { p }, err)) { close('sheet'); ym = d1.value.slice(0, 7); render(); }
+  }) }, '저장');
+  openDialog('sheet', e ? '일정 고치기' : '새 일정', [
+    field('제목', title), h('div', { class: 'two' }, field('날짜', d1), field('끝 날짜 (선택)', d2)),
+    h('div', { class: 'two' }, field('시작 시간 (선택)', t1), field('끝 시간 (선택)', t2)),
+    group('상태', state), group('담당 (선택)', who), field('메모 (선택)', memo),
+    e && h('div', { class: 'sub' }, '만든 사람 ' + e.created_by), err
+  ], [
+    e && L.canDeleteEvent(m, e) && h('button', { class: 'btn danger left', onclick: async () => {
+      if (await ask('이 일정을 지울까요?', '지우기') && await act('sgr_event_delete', { p_id: e.id }, err)) close('sheet'); } }, '지우기'),
+    h('button', { class: 'btn', onclick: () => close('sheet') }, '취소'), save]);
+  if (!e) title.focus();
+}
+function openDay(date) {
+  const list = L.eventsOn(S.events, date);
+  openDialog('sheet', L.mdw(date), list.length ? list.map(eventRow) : h('div', { class: 'empty' }, '일정 없음'),
+    [h('button', { class: 'btn', onclick: () => close('sheet') }, '닫기'),
+     h('button', { class: 'btn primary', onclick: () => needMe(() => editEvent(null, date)) }, '이 날에 추가')]);
+}
+function eventRow(e) {
+  const can = L.canEditEvent(me(), e), late = L.isOverdue(e, today());
+  const sel = can && h('select', { class: 'state', 'aria-label': e.title + ' 상태', onchange: async ev => {
+    const el = ev.target; if (!await act('sgr_event_save', { p: Object.assign(evPayload(e), { status: el.value }) })) el.value = e.status; } },
+    Object.entries(EV_STATE).map(([k, v]) => h('option', { value: k }, v)));
+  if (sel) sel.value = e.status;
+  return h('div', { class: 'row' },
+    h('div', { class: 'grow' }, h('button', { class: 't', onclick: () => editEvent(e) },
+      h('b', null, e.title),
+      h('span', { class: late ? 'warn' : 'sub' }, L.when(e)),
+      e.who.length ? h('span', { class: 'sub' }, '  ' + e.who.join(', ')) : null)),
+    sel || h('span', { class: 'state-text' }, EV_STATE[e.status]));
+}
+function shiftMonth(n) { const [y, m] = ym.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); if (d >= '2026-11' && d <= '2027-03') { ym = d; render(); } }
+function renderCal() {
+  const [y, m] = ym.split('-').map(Number);
+  $('title').textContent = y + '년 ' + m + '월';
+  $('tools').replaceChildren(
+    h('button', { class: 'btn', 'aria-label': '이전 달', onclick: () => shiftMonth(-1), disabled: ym === '2026-11' }, '‹'),
+    h('button', { class: 'btn', onclick: () => { const t = today().slice(0, 7); ym = t >= '2026-11' && t <= '2027-03' ? t : '2026-12'; render(); } }, '오늘'),
+    h('button', { class: 'btn', 'aria-label': '다음 달', onclick: () => shiftMonth(1), disabled: ym === '2027-03' }, '›'),
+    h('button', { class: 'btn primary', onclick: () => needMe(() => editEvent(null, null)) }, '새 일정'));
+  const cells = L.monthGrid(ym).map(date => {
+    const list = L.eventsOn(S.events, date);
+    return h('div', { class: 'day' + (date.slice(0, 7) !== ym ? ' out' : '') + (date === today() ? ' today' : ''), tabindex: '0', 'data-date': date,
+      'aria-label': L.mdw(date) + ' 일정 ' + list.length + '개',
+      onclick: () => narrow.matches ? openDay(date) : needMe(() => editEvent(null, date)),
+      onkeydown: ev => { if (ev.key === 'Enter' && ev.target === ev.currentTarget) ev.currentTarget.click(); } },
+      h('span', { class: 'num' }, String(+date.slice(8))),
+      list.slice(0, 3).map(e => h('button', { class: 'ev' + (e.status === 'done' ? ' done' : ''), title: e.title,
+        onclick: ev => { ev.stopPropagation(); editEvent(e); } }, dot(e.who.length === 1 ? e.who[0] : null), h('span', null, e.title))),
+      list.length > 3 && h('button', { class: 'more', onclick: ev => { ev.stopPropagation(); openDay(date); } }, '외 ' + (list.length - 3) + '개'),
+      h('span', { class: 'marks' }, list.slice(0, 3).map(e => dot(e.who.length === 1 ? e.who[0] : null))));
+  });
+  const open = L.upcoming(S.events), done = L.finished(S.events);
+  const wasOpen = !!document.querySelector('.todo details[open]');
+  $('content').replaceChildren(h('div', { class: 'cal-wrap' },
+    h('div', { style: 'overflow:auto' }, h('div', { class: 'cal' }, L.DOW.map(d => h('div', { class: 'dow' }, d)), cells)),
+    h('aside', { class: 'todo' }, h('h2', null, '다음 할 일'),
+      open.length ? open.map(eventRow) : h('div', { class: 'row empty' }, '남은 일 없음'),
+      done.length > 0 && h('details', { open: wasOpen }, h('summary', null, '끝낸 일 ' + done.length), done.map(eventRow)))));
+}
+
+/* ── 예약현황 ── */
+function editBooking(name) {
+  needMe(() => {
+    const p = proposal(name);
+    if (!L.canBook(me(), name)) return toast(MSG.forbidden);
+    const n = h('input', { type: 'number', min: '0', max: '999', inputmode: 'numeric', value: String(p.booked), name: 'booked' });
+    const memo = h('input', { type: 'text', maxlength: '200', value: p.booked_memo, name: 'booked_memo' });
+    const err = h('p', { class: 'err', role: 'alert' });
+    const save = h('button', { class: 'btn primary', onclick: () => submit(save, async () => {
+      if (!/^\d{1,3}$/.test(n.value)) { err.textContent = '0 이상의 숫자를 넣어 주세요'; return; }
+      if (await act('sgr_booking_save', { p_owner: name, p_count: +n.value, p_memo: memo.value }, err)) close('sheet');
+    }) }, '저장');
+    openDialog('sheet', titleOf(p) + ' 예약현황', [field('예약 인원 (유료 참가자)', n), field('메모 (선택)', memo),
+      p.booked_at && h('div', { class: 'sub' }, '마지막 수정 ' + p.booked_by + ', ' + stamp(p.booked_at)), err],
+      [h('button', { class: 'btn', onclick: () => close('sheet') }, '취소'), save], 'small');
+  });
+}
+function bookingView(p) {
+  const cap = p.capacity || 8, text = '예약 ' + p.booked + ' / ' + cap;
+  const over = p.booked > cap && h('span', { class: 'warn' }, ' 정원 초과');
+  if (!L.canBook(me(), p.owner)) return h('span', { class: 'book ro' }, text, over);
+  return h('button', { class: 'book', onclick: ev => { ev.stopPropagation(); editBooking(p.owner); } }, text, over);
+}
+
+/* ── 기획안 ── */
+const staffText = p => [...p.staff, p.staff_extra].filter(Boolean).join(', ');
+function itemsView(p, editable) {
+  const list = S.items.filter(i => i.owner === p.owner), m = me();
+  if (!list.length && !editable) return h('span', { class: 'empty' }, '비어 있음');
+  return list.map(i => {
+    const mine = m && m.name === p.owner, can = m && (mine || i.assignee === m.name);
+    const sel = editable && can && h('select', { class: 'state', 'aria-label': i.name + ' 상태', onchange: async ev => {
+      const el = ev.target; if (!await act('sgr_item_save', { p: Object.assign({}, i, { status: el.value }) })) el.value = i.status; } },
+      Object.entries(ITEM_STATE).map(([k, v]) => h('option', { value: k }, v)));
+    if (sel) sel.value = i.status;
+    const info = [h('b', null, i.name), h('span', { class: 'sub' }, KIND[i.kind] + (i.assignee ? ', 담당 ' + i.assignee : ''))];
+    if (!editable) return h('div', null, i.name, h('span', { class: 'sub' }, '  ' + ITEM_STATE[i.status]));
+    return h('div', { class: 'row item' }, h('div', { class: 'grow' }, mine ? h('button', { class: 't', onclick: () => editItem(i) }, info) : h('div', null, info)),
+      sel || h('span', { class: 'state-text' }, ITEM_STATE[i.status]));
+  });
+}
+function editItem(i) {
+  const name = h('input', { type: 'text', maxlength: '80', value: i.name });
+  const kind = seg(KIND, i.kind), state = seg(ITEM_STATE, i.status);
+  const who = h('select', { class: 'wide' }, h('option', { value: '' }, '없음'), S.members.map(m => h('option', { value: m.name }, m.name)));
+  who.value = i.assignee || '';
+  const err = h('p', { class: 'err', role: 'alert' });
+  const save = h('button', { class: 'btn primary', onclick: () => submit(save, async () => {
+    if (!name.value.trim()) { err.textContent = '이름을 적어 주세요'; return; }
+    if (await act('sgr_item_save', { p: { id: i.id, name: name.value, kind: kind.value, assignee: who.value, status: state.value } }, err)) close('sheet');
+  }) }, '저장');
+  openDialog('sheet', '준비물 고치기', [field('이름', name), group('구분', kind), group('상태', state), field('담당 (선택)', who), err], [
+    h('button', { class: 'btn danger left', onclick: async () => { if (await ask('이 준비물을 지울까요?', '지우기') && await act('sgr_item_delete', { p_id: i.id }, err)) close('sheet'); } }, '지우기'),
+    h('button', { class: 'btn', onclick: () => close('sheet') }, '취소'), save]);
+}
+function editProposal() {
+  const p = proposal(me().name);
+  const title = h('input', { type: 'text', maxlength: '80', value: p.title, name: 'title' });
+  const intro = h('textarea', { maxlength: '2000', rows: '5', value: p.intro, name: 'intro' });
+  const flow = h('textarea', { maxlength: '2000', rows: '5', value: p.flow, name: 'flow' });
+  const cap = h('input', { type: 'number', min: '1', max: '8', inputmode: 'numeric', value: p.capacity == null ? '' : String(p.capacity), name: 'capacity' });
+  const staff = multi(memberChoices(p.owner), p.staff);
+  const extra = h('input', { type: 'text', maxlength: '100', value: p.staff_extra, name: 'staff_extra' });
+  const hard = multi(L.SLOTS.slice().sort((a, b) => a.id.localeCompare(b.id)).map(s => [s.id, L.slotLabel(s.id)]), p.hard_slots);
+  const askb = h('textarea', { maxlength: '600', value: p.ask_on_booking, name: 'ask_on_booking' });
+  const state = seg(PL_STATE, p.status === 'none' ? 'draft' : p.status);
+  const err = h('p', { class: 'err', role: 'alert' });
+  const save = h('button', { class: 'btn primary', onclick: () => submit(save, async () => {
+    if (me() && me().name !== p.owner) { err.textContent = p.owner + '님으로 들어와야 저장할 수 있어요'; return; }
+    if (state.value !== 'none' && !title.value.trim()) { err.textContent = '제목을 적어 주세요'; return; }
+    if (cap.validity.badInput || (cap.value && !/^[1-8]$/.test(cap.value))) { err.textContent = '정원은 1~8명이에요'; return; }
+    const body = { title: title.value, intro: intro.value, flow: flow.value, capacity: cap.value, staff: staff.get(), staff_extra: extra.value, hard_slots: hard.get(), ask_on_booking: askb.value, status: state.value };
+    if (await act('sgr_proposal_save', { p: body }, err)) close('sheet');
+  }) }, '저장');
+  openDialog('sheet', '내 기획안', [
+    field('제목', title), field('소개', intro), field('진행 순서', flow),
+    field('참가 정원 (스태프를 뺀 유료 참가자, 최대 8)', cap), group('참여 스태프', staff), field('그 밖의 스태프', extra),
+    group('어려운 시간', hard), field('예약할 때 참가자에게 받을 것', askb), group('상태', state), err
+  ], [h('button', { class: 'btn', onclick: () => close('sheet') }, '취소'), save], 'wide');
+}
+const orEmpty = v => v ? v : h('span', { class: 'empty' }, '비어 있음');
+const FIELDS = [
+  ['상태', p => PL_STATE[p.status]],
+  ['제목', p => orEmpty(p.title && h('b', null, p.title))],
+  ['소개', p => orEmpty(p.intro && h('div', { class: 'clamp' }, p.intro))],
+  ['진행 순서', p => orEmpty(p.flow && h('div', { class: 'clamp' }, p.flow))],
+  ['참가 정원', p => orEmpty(p.capacity && p.capacity + '명')],
+  ['참여 스태프', p => orEmpty(staffText(p))],
+  ['어려운 시간', p => p.hard_slots.length ? p.hard_slots.slice().sort().map(s => h('div', null, L.slotLabel(s))) : h('span', { class: 'empty' }, '없음')],
+  ['준비물', p => itemsView(p, false)],
+  ['예약 때 받을 것', p => orEmpty(p.ask_on_booking && h('div', { class: 'clamp' }, p.ask_on_booking))],
+  ['시간표', p => p.slot ? L.slotLabel(p.slot) : h('span', { class: 'empty' }, '아직 칸에 없음')],
+  ['예약현황', p => bookingView(p)]
+];
+const goPerson = name => { planWho = name; render(); $('content').scrollTop = 0; };
+function renderPlan() {
+  $('title').textContent = '기획안';
+  const mine = me();
+  put('tools', seg({ cmp: '비교', one: '사람별' }, planWho ? 'one' : 'cmp', k => goPerson(k === 'cmp' ? null : (me() ? me().name : S.members[0].name))),
+    mine ? h('button', { class: 'btn primary', onclick: () => { goPerson(mine.name); editProposal(); } }, '내 기획안 고치기') : null);
+  if (planWho) return renderPerson(planWho);
+  if (narrow.matches) {
+    return $('content').replaceChildren(h('div', { class: 'pad' }, FIELDS.map(([label, get]) => h('div', { class: 'sec', style: 'margin-bottom:22px' }, h('h2', null, label),
+      S.proposals.map(p => h('div', { class: 'row cmpm' }, h('button', { class: 'who', style: 'width:76px;flex:none;min-height:24px', onclick: () => goPerson(p.owner) }, dot(p.owner), p.owner),
+        h('div', { class: 'grow' }, get(p))))))));
+  }
+  $('content').replaceChildren(h('table', { class: 'cmp' },
+    h('colgroup', null, h('col', { class: 'k' }), S.proposals.map(() => h('col'))),
+    h('thead', null, h('tr', null, h('th'), S.proposals.map(p => h('th', null, h('button', { class: 'who', onclick: () => goPerson(p.owner) }, dot(p.owner), p.owner))))),
+    h('tbody', null, FIELDS.map(([label, get]) => h('tr', null, h('th', null, label), S.proposals.map(p => h('td', null, get(p))))))));
+}
+function renderPerson(name) {
+  const p = proposal(name), mine = !!me() && me().name === name;
+  const draft = document.querySelector('.addline input');
+  const typed = draft && draft.dataset.owner === name ? draft.value : '', focused = draft && document.activeElement === draft;
+  const add = h('input', { type: 'text', maxlength: '80', placeholder: '준비물 이름', 'aria-label': '새 준비물', 'data-owner': name, value: typed });
+  const addForm = mine && h('form', { class: 'addline', onsubmit: ev => { ev.preventDefault(); const b = ev.submitter || ev.target.querySelector('button'); submit(b, async () => {
+    const v = add.value.trim(); if (!v) return;
+    add.value = '';
+    if (!await act('sgr_item_save', { p: { name: v, kind: 'tbd', status: 'need' } })) { const now = document.querySelector('.addline input'); if (now) now.value = v; }
+  }); } }, add, h('button', { class: 'btn', type: 'submit' }, '추가'));
+  const row = (k, v) => h('div', { class: 'field' }, h('div', { class: 'k' }, k), h('div', null, v));
+  const text = v => orEmpty(v && h('p', { class: 'pre' }, v));
+  $('content').replaceChildren(h('div', { class: 'pad person' },
+    h('div', { class: 'chips' }, S.members.map(m => h('button', { class: 'chip', 'aria-pressed': String(m.name === name), onclick: () => goPerson(m.name) }, dot(m.name), m.name))),
+    h('div', { class: 'head' }, h('h2', null, p.title || h('span', { class: 'empty' }, name + '님 기획안')),
+      mine && h('button', { class: 'btn', onclick: editProposal }, '고치기')),
+    h('div', { class: 'sub' }, PL_STATE[p.status]),
+    row('소개', text(p.intro)), row('진행 순서', text(p.flow)),
+    row('참가 정원', orEmpty(p.capacity && p.capacity + '명 (스태프 제외)')),
+    row('참여 스태프', orEmpty(staffText(p))),
+    row('시간', p.slot ? L.slotLabel(p.slot) : h('span', { class: 'empty' }, '아직 칸에 없음')),
+    row('어려운 시간', p.hard_slots.length ? p.hard_slots.slice().sort().map(s => L.slotLabel(s)).join(', ') : h('span', { class: 'empty' }, '없음')),
+    row('준비물', [itemsView(p, true), addForm]),
+    row('예약 때 받을 것', text(p.ask_on_booking)),
+    row('예약현황', [bookingView(p), p.booked_memo && h('div', null, p.booked_memo), p.booked_at && h('div', { class: 'sub' }, '마지막 수정 ' + p.booked_by + ', ' + stamp(p.booked_at))])));
+  if (focused && mine) add.focus();
+}
+
+/* ── 시간표 ── */
+async function place(owner, slot, err) {
+  const p = proposal(owner);
+  if (slot && L.isHard(p, slot) && !await ask(owner + '님이 어려운 시간으로 고른 칸이에요. 그래도 놓을까요?', '놓기')) return false;
+  return act('sgr_slot_set', { p_owner: owner, p_slot: slot }, err);
+}
+function openSlot(slotId) {
+  const p = S.proposals.find(x => x.slot === slotId);
+  if (p) return openSession(p.owner);
+  if (!me()) return openLogin(null, () => openSlot(slotId));
+  const list = S.proposals.filter(x => L.canPlace(me(), x.owner, S.confirmed));
+  if (!list.length) return toast(MSG.confirmed);
+  const err = h('p', { class: 'err', role: 'alert' });
+  openDialog('sheet', L.slotLabel(slotId), [list.map(x => h('button', { class: 'btn', style: 'text-align:left;padding:10px 12px', onclick: ev => submit(ev.currentTarget, async () => {
+    if (await place(x.owner, slotId, err)) close('sheet'); }) }, titleOf(x), h('span', { class: 'sub' }, '  ' + x.owner + (x.slot ? ', 지금 ' + L.slotLabel(x.slot) : '')))), err],
+    h('button', { class: 'btn', onclick: () => close('sheet') }, '취소'));
+}
+function openSession(owner) {
+  const p = proposal(owner), can = L.canPlace(me(), owner, S.confirmed), err = h('p', { class: 'err', role: 'alert' });
+  const move = can && h('select', { class: 'wide', onchange: async ev => { const el = ev.target; if (await place(owner, el.value, err)) openSession(owner); else el.value = p.slot || ''; } },
+    L.SLOTS.slice().sort((a, b) => a.id.localeCompare(b.id)).map(s => { const o = S.proposals.find(x => x.slot === s.id && x.owner !== owner);
+      return h('option', { value: s.id, disabled: !!o }, L.slotLabel(s.id) + (o ? ' (' + o.owner + ')' : '')); }));
+  if (move) move.value = p.slot || '';
+  openDialog('sheet', titleOf(p), [
+    h('div', { class: 'who' }, dot(owner), owner), staffText(p) && h('div', null, '스태프 ' + staffText(p)),
+    h('div', null, bookingView(p)),
+    can ? field('시간', move) : h('div', null, p.slot ? L.slotLabel(p.slot) : '아직 칸에 없음'),
+    !can && S.confirmed && me() && me().name === owner && h('div', { class: 'sub' }, MSG.confirmed), err
+  ], [
+    can && p.slot && h('button', { class: 'btn danger left', onclick: async () => { if (await ask('시간표에서 뺄까요?', '빼기') && await place(owner, null, err)) close('sheet'); } }, '칸에서 빼기'),
+    h('button', { class: 'btn', onclick: () => close('sheet') }, '닫기'),
+    h('button', { class: 'btn primary', onclick: () => { close('sheet'); view = 'plan'; history.replaceState(null, '', '#plan'); goPerson(owner); } }, '기획안 보기')]);
+}
+function slotCard(slotId) {
+  const p = S.proposals.find(x => x.slot === slotId);
+  const attrs = { class: 'slot' + (p ? ' full' : ''), tabindex: '0', role: 'button', 'data-slot': slotId, onclick: () => openSlot(slotId),
+    onkeydown: ev => { if (ev.key === 'Enter' && ev.target === ev.currentTarget) openSlot(slotId); } };
+  if (!p) return h('div', attrs, h('span', { class: 'empty' }, '비어 있음'));
+  const g = L.itemProgress(S.items, p.owner);
+  return h('div', attrs, h('div', { class: 'name' }, titleOf(p)), h('div', { class: 'who' }, dot(p.owner), p.owner),
+    staffText(p) && h('div', { class: 'sub' }, '스태프 ' + staffText(p)), bookingView(p),
+    h('div', { class: 'sub' }, g.total ? '준비물 ' + g.ready + ' / ' + g.total + ' 준비 끝' : '준비물 없음'));
+}
+function renderTable() {
+  $('title').textContent = '시간표';
+  const m = me();
+  put('tools', h('span', { class: 'sub nowrap' }, S.confirmed ? '확정' : '미확정'),
+    m && m.is_admin ? h('button', { class: 'btn' + (S.confirmed ? '' : ' primary'), onclick: async () => {
+      const on = !S.confirmed;
+      if (await ask(on ? '시간표를 확정할까요?' : '확정을 풀까요?', on ? '확정' : '풀기')) act('sgr_confirm', { p_on: on }); } }, S.confirmed ? '확정 풀기' : '확정') : null);
+  const dayName = date => L.mdw(date);
+  const grid = narrow.matches
+    ? L.DAYS.map(([d, date]) => h('div', { class: 'dayblock sec' }, h('h2', null, dayName(date)),
+        L.TIMES.map(([t, time]) => h('div', { class: 'line' }, h('div', { class: 'sub', style: 'padding-top:10px' }, time), slotCard(d + '-' + t)))))
+    : h('table', { class: 'tt' }, h('colgroup', null, h('col', { class: 'k' }), h('col'), h('col')),
+        h('thead', null, h('tr', null, h('th'), L.DAYS.map(([, date]) => h('th', null, dayName(date))))),
+        h('tbody', null, L.TIMES.map(([t, time]) => h('tr', null, h('th', null, time), L.DAYS.map(([d]) => h('td', null, slotCard(d + '-' + t)))))));
+  const loose = S.proposals.filter(p => !p.slot);
+  $('content').replaceChildren(h('div', { class: 'pad' }, grid, loose.length > 0 && h('div', { class: 'loose sec' }, h('h2', null, '아직 칸에 없는 세션'),
+    loose.map(p => h('div', { class: 'row' }, h('div', { class: 'grow' }, h('button', { class: 't', onclick: () => needMe(() => openSession(p.owner)) },
+      h('b', null, titleOf(p)), h('span', { class: 'sub' }, p.owner + ', ' + PL_STATE[p.status]))), bookingView(p))))));
+}
+
+/* ── 그리기 ── */
+function renderNav() {
+  for (const id of ['sidenav', 'tabs']) $(id).replaceChildren(...Object.entries(VIEWS).map(([k, label]) =>
+    h('button', { class: 'nav', 'aria-current': k === view ? 'page' : null, 'data-view': k, onclick: () => go(k) }, h('span', { html: ICON[k], style: 'display:flex' }), label)));
+  const m = me();
+  $('sideme').replaceChildren(h('button', { class: 'nav', onclick: openMe }, m ? dot(m.name) : null, m ? m.name : '이름 고르기'));
+  $('headme').textContent = m ? m.name : '이름 고르기';
+}
+function render() {
+  renderNav();
+  if (!S) return;
+  const c = $('content'), y = c.scrollTop, side = document.querySelector('.todo'), sy = side ? side.scrollTop : 0;
+  ({ cal: renderCal, plan: renderPlan, table: renderTable })[view]();
+  c.scrollTop = y; const s2 = document.querySelector('.todo'); if (s2) s2.scrollTop = sy;
+}
+function go(v) { view = v; if (v === 'plan') planWho = null; history.replaceState(null, '', '#' + v); render(); $('content').scrollTop = 0; }
+$('headme').addEventListener('click', openMe);
+narrow.addEventListener('change', render);
+addEventListener('hashchange', () => { const v = location.hash.slice(1); if (VIEWS[v] && v !== view) go(v); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S) load(); });
+renderNav();
+load().then(() => { if (S && !me()) { if (session) setSession(null); openLogin(); } });
+</script>
+</body>
+</html>
