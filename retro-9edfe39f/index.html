@@ -96,6 +96,27 @@ table.cmp{border-collapse:collapse;table-layout:fixed;width:100%;min-width:960px
 .addline{display:flex;gap:8px;margin-top:10px}
 .addline input{flex:1;min-width:0}
 
+/* 비교 칸: 올리면 그 칸 전체, 누르면 기획안 전체 */
+[data-cell]{cursor:pointer}
+td[data-cell]:hover{background:#fbfbfd}
+#peek{position:fixed;z-index:4;width:360px;max-width:calc(100vw - 24px);max-height:min(420px,calc(100dvh - 24px));overflow:auto;background:#fff;border:1px solid var(--line);border-radius:var(--r2);box-shadow:0 10px 36px rgba(0,0,0,.18);padding:12px 14px}
+#peek[hidden]{display:none}
+#peek .who{margin-bottom:2px}
+#peek .k{color:var(--sub);font-size:12px;margin-bottom:8px}
+
+/* 의견 */
+.note{padding:7px 0;border-bottom:1px solid var(--line)}
+.note p{margin:0;white-space:pre-line}
+.note b{font-weight:600;margin-right:7px}
+.note b .dot{margin-right:6px}
+.note .sub{font-size:12px;display:flex;gap:10px;align-items:center}
+.note .sub .btn{font-size:12px}
+.noteform{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.noteform textarea{min-height:56px}
+.noteform .btn{align-self:flex-end}
+.noteline{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:4px}
+.noteline b{font-weight:600;margin-right:5px}
+
 /* 시간표 */
 table.tt{border-collapse:collapse;table-layout:fixed;width:100%;min-width:640px}
 .tt th{font-size:13px;font-weight:600;text-align:left;padding:8px 12px;border-bottom:1px solid var(--line)}
@@ -187,11 +208,12 @@ dialog #toast{bottom:16px}
 <dialog id="ask" class="small"></dialog>
 <dialog id="auth" class="small"></dialog>
 <div id="toast" role="status"></div>
+<div id="peek" role="tooltip" hidden></div>
 
-<script src="lib.js?v=1"></script>
+<script src="lib.js?v=2"></script>
 <script>
 'use strict';
-const VERSION = 'v1';
+const VERSION = 'v2';
 const L = globalThis.SGR;
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 const CFG = {
@@ -203,12 +225,12 @@ const KEY = new URLSearchParams(location.search).get('k') || (() => { try { retu
 const COLORS = ['#ff9500', '#af52de', '#34c759', '#ff2d55', '#5856d6', '#00a3b4'];
 const EV_STATE = { todo: '시작 전', doing: '하는 중', done: '끝', later: '미룸' };
 const PL_STATE = { none: '안 냄', draft: '작성 중', submitted: '제출' };
-const ITEM_STATE = { need: '필요', doing: '준비 중', ready: '준비 끝' };
+const ITEM_STATE = { own: '사이시옷 보유', tobuy: '구매예정', bought: '구매완료', tbd: '미정' };
 const KIND = { venue: '현장 준비', bring: '참가자 지참', tbd: '미정' };
 const MSG = {
-  auth: '번호를 다시 넣어 주세요', forbidden: '고칠 수 없는 항목이에요', invalid: '입력한 값을 확인해 주세요',
+  auth: '비밀번호를 다시 넣어 주세요', forbidden: '고칠 수 없는 항목이에요', invalid: '입력한 값을 확인해 주세요',
   taken: '이미 다른 세션이 있는 칸이에요', confirmed: '확정된 시간표는 운영자만 바꿀 수 있어요', not_found: '이미 지워진 항목이에요',
-  bad_pin: '번호가 맞지 않아요', bad_format: '숫자 4자리를 넣어 주세요', locked: '여러 번 틀려서 10분 뒤에 다시 할 수 있어요',
+  bad_pin: '비밀번호가 맞지 않아요', bad_format: '비밀번호는 숫자 4자리예요', locked: '여러 번 틀려서 10분 뒤에 다시 할 수 있어요',
   no_member: '없는 이름이에요', link: '받은 링크로 다시 열어 주세요', network: '서버에 닿지 못했어요. 다시 시도해 주세요'
 };
 const ICON = {
@@ -279,7 +301,7 @@ async function load() {
     const next = await rpc('sgr_state', { p_key: KEY });
     if (seq !== loadSeq) return;
     if (next.ok === false) { S = null; ['sheet', 'ask', 'auth'].forEach(close); $('tools').replaceChildren(); $('content').replaceChildren(h('div', { class: 'center' }, MSG.link)); return; }
-    sset('sgr_key', KEY); S = next; render();
+    sset('sgr_key', KEY); next.proposals = L.byName(next.proposals, 'owner'); S = next; render();
   } catch (e) {
     if (seq !== loadSeq) return;
     if (S) toast('새로 읽지 못했어요'); else failScreen();
@@ -310,6 +332,7 @@ function needMe(then) { if (me()) then(); else openLogin(null, then); }
 function openDialog(id, title, body, foot, cls) {
   const d = $(id);
   d.className = cls || (id === 'sheet' ? '' : 'small');
+  delete d.dataset.full;
   d.replaceChildren(h('div', { class: 'dlg' }, h('h3', null, title), h('div', { class: 'body' }, body), foot && h('div', { class: 'foot' }, foot)));
   if (!d.open) d.showModal();
   return d;
@@ -358,17 +381,17 @@ function openLogin(preset, then) {
 function pinStep(name, then) {
   const m = S.members.find(x => x.name === name), first = !m.has_pin;
   const mk = label => h('input', { type: 'password', inputmode: 'numeric', maxlength: '4', autocomplete: 'off', 'aria-label': label });
-  const a = mk('번호 4자리'), b = first ? mk('번호 한 번 더') : null, err = h('p', { class: 'err' });
+  const a = mk('비밀번호 4자리'), b = first ? mk('비밀번호 한 번 더') : null, err = h('p', { class: 'err' });
   const ok = h('button', { class: 'btn primary', type: 'submit' }, '확인');
   const form = h('form', { style: 'display:flex;flex-direction:column;gap:10px', onsubmit: ev => { ev.preventDefault(); submit(ok, async () => {
     if (!/^[0-9]{4}$/.test(a.value)) { err.textContent = MSG.bad_format; return; }
-    if (first && a.value !== b.value) { err.textContent = '두 번호가 달라요'; return; }
+    if (first && a.value !== b.value) { err.textContent = '두 비밀번호가 달라요'; return; }
     let r;
     try { r = await rpc('sgr_login', { p_key: KEY, p_name: name, p_pin: a.value }); } catch (e) { err.textContent = MSG.network; return; }
     if (!r.ok) { err.textContent = MSG[r.error] || MSG.network; a.value = ''; if (b) b.value = ''; a.focus(); return; }
     close('auth'); setSession({ name: r.name, token: r.token }); await load(); if (then) then();
   }); } },
-    field(first ? '처음이라 번호를 정해요 (숫자 4자리)' : '번호 4자리', a), b && field('한 번 더', b), err,
+    field(first ? '처음이라 비밀번호를 정해요 (숫자 4자리)' : '비밀번호 4자리', a), b && field('한 번 더', b), err,
     h('div', { style: 'display:flex;gap:8px;justify-content:flex-end' }, h('button', { class: 'btn', type: 'button', onclick: () => openLogin(null, then) }, '이름 다시 고르기'), ok));
   openDialog('auth', name, form);
   a.focus();
@@ -377,9 +400,9 @@ function openMe() {
   if (!me()) return openLogin();
   const body = [h('button', { class: 'btn', onclick: async () => {
     const t = session.token; close('sheet'); setSession(null); rpc('sgr_logout', { p_token: t }).catch(() => {}); openLogin(); } }, '다른 이름으로')];
-  if (me().is_admin) body.push(group('번호 초기화', S.members.filter(m => m.has_pin && m.name !== me().name).map(m =>
+  if (me().is_admin) body.push(group('비밀번호 초기화', S.members.filter(m => m.has_pin && m.name !== me().name).map(m =>
     h('button', { class: 'chip', style: 'margin:0 6px 6px 0', onclick: async () => {
-      if (await ask(m.name + '님의 번호를 초기화할까요?', '초기화') && await act('sgr_reset_pin', { p_name: m.name })) openMe();
+      if (await ask(m.name + '님의 비밀번호를 초기화할까요?', '초기화') && await act('sgr_reset_pin', { p_name: m.name })) openMe();
     } }, m.name))));
   openDialog('sheet', me().name, body, h('button', { class: 'btn', onclick: () => close('sheet') }, '닫기'), 'small');
 }
@@ -554,35 +577,129 @@ function editProposal() {
   ], [h('button', { class: 'btn', onclick: () => close('sheet') }, '취소'), save], 'wide');
 }
 const orEmpty = v => v ? v : h('span', { class: 'empty' }, '비어 있음');
+
+/* ── 의견 메모 ── */
+const notesFor = owner => (S.notes || []).filter(n => n.owner === owner);
+const noteDraft = {};                                   // 적던 글은 다시 그려도 남긴다
+function noteItem(n) {
+  const mine = !!me() && me().name === n.author;
+  return h('div', { class: 'note' }, h('p', null, h('b', null, dot(n.author), n.author), n.body),
+    h('div', { class: 'sub' }, h('span', null, stamp(n.created_at)), mine && h('button', { class: 'btn link', onclick: () => editNote(n) }, '고치기')));
+}
+function editNote(n) {
+  const text = h('textarea', { maxlength: '600', rows: '4', 'aria-label': '의견', value: n.body });
+  const err = h('p', { class: 'err', role: 'alert' });
+  const save = h('button', { class: 'btn primary', onclick: () => submit(save, async () => {
+    if (!text.value.trim()) { err.textContent = '내용을 적어 주세요'; return; }
+    if (await act('sgr_note_save', { p: { id: n.id, body: text.value } }, err)) close('ask');
+  }) }, '저장');
+  openDialog('ask', '의견 고치기', [text, err], [
+    h('button', { class: 'btn danger left', onclick: async () => { if (await ask('이 의견을 지울까요?', '지우기')) act('sgr_note_delete', { p_id: n.id }); } }, '지우기'),
+    h('button', { class: 'btn', onclick: () => close('ask') }, '취소'), save]);
+}
+function noteBox(owner) {
+  const list = notesFor(owner);
+  const shown = list.length ? list.map(noteItem) : h('div', { class: 'empty' }, '아직 없음');
+  if (!me()) return h('div', null, shown, h('button', { class: 'btn', style: 'margin-top:8px', onclick: () => openLogin(null, render) }, '이름 고르고 의견 남기기'));
+  const text = h('textarea', { maxlength: '600', rows: '2', placeholder: '의견', 'aria-label': '의견', 'data-note': owner, value: noteDraft[owner] || '',
+    oninput: ev => { noteDraft[owner] = ev.target.value; } });
+  const send = h('button', { class: 'btn', type: 'submit' }, '남기기');
+  return h('div', null, shown, h('form', { class: 'noteform', onsubmit: ev => { ev.preventDefault(); submit(send, async () => {
+    const v = text.value.trim(); if (!v) return;
+    noteDraft[owner] = '';
+    if (!await act('sgr_note_save', { p: { owner, body: v } })) { noteDraft[owner] = v; document.querySelectorAll('textarea[data-note="' + owner + '"]').forEach(t => { t.value = v; }); }
+  }); } }, text, send));
+}
+const notesPreview = p => { const list = notesFor(p.owner); return list.length ? list.map(n => h('div', { class: 'noteline' }, h('b', null, n.author), n.body)) : h('span', { class: 'empty' }, '아직 없음'); };
+
 const FIELDS = [
-  ['상태', p => PL_STATE[p.status]],
-  ['제목', p => orEmpty(p.title && h('b', null, p.title))],
-  ['소개', p => orEmpty(p.intro && h('div', { class: 'clamp' }, p.intro))],
-  ['진행 순서', p => orEmpty(p.flow && h('div', { class: 'clamp' }, p.flow))],
-  ['참가 정원', p => orEmpty(p.capacity && p.capacity + '명')],
-  ['참여 스태프', p => orEmpty(staffText(p))],
-  ['어려운 시간', p => p.hard_slots.length ? p.hard_slots.slice().sort().map(s => h('div', null, L.slotLabel(s))) : h('span', { class: 'empty' }, '없음')],
-  ['준비물', p => itemsView(p, false)],
-  ['예약 때 받을 것', p => orEmpty(p.ask_on_booking && h('div', { class: 'clamp' }, p.ask_on_booking))],
-  ['시간표', p => p.slot ? L.slotLabel(p.slot) : h('span', { class: 'empty' }, '아직 칸에 없음')],
-  ['예약현황', p => bookingView(p)]
+  ['상태', p => PL_STATE[p.status], 'status'],
+  ['제목', p => orEmpty(p.title && h('b', null, p.title)), 'title'],
+  ['소개', p => orEmpty(p.intro && h('div', { class: 'clamp' }, p.intro)), 'intro'],
+  ['진행 순서', p => orEmpty(p.flow && h('div', { class: 'clamp' }, p.flow)), 'flow'],
+  ['참가 정원', p => orEmpty(p.capacity && p.capacity + '명'), 'capacity'],
+  ['참여 스태프', p => orEmpty(staffText(p)), 'staff'],
+  ['어려운 시간', p => p.hard_slots.length ? p.hard_slots.slice().sort().map(s => h('div', null, L.slotLabel(s))) : h('span', { class: 'empty' }, '없음'), 'hard'],
+  ['준비물', p => itemsView(p, false), 'items'],
+  ['예약 때 받을 것', p => orEmpty(p.ask_on_booking && h('div', { class: 'clamp' }, p.ask_on_booking)), 'ask'],
+  ['시간표', p => p.slot ? L.slotLabel(p.slot) : h('span', { class: 'empty' }, '아직 칸에 없음'), 'slot'],
+  ['예약현황', p => bookingView(p), 'booking'],
+  ['의견', notesPreview, 'notes']
 ];
+
+/* ── 올리면 그 칸 전체(PC), 누르면 기획안 전체 ── */
+const FULL = {                                           // 길어서 표에서 잘리는 칸만 올렸을 때 보여 준다
+  title: p => p.title && h('p', { class: 'pre' }, p.title),
+  intro: p => p.intro && h('p', { class: 'pre' }, p.intro),
+  flow: p => p.flow && h('p', { class: 'pre' }, p.flow),
+  items: p => S.items.some(i => i.owner === p.owner) && h('div', null, itemsView(p, false)),
+  ask: p => p.ask_on_booking && h('p', { class: 'pre' }, p.ask_on_booking),
+  notes: p => notesFor(p.owner).length > 0 && h('div', null, notesFor(p.owner).map(n => h('div', { class: 'note' }, h('p', null, h('b', null, n.author), n.body))))
+};
+const canHover = matchMedia('(hover:hover)');
+let peekTimer;
+function hidePeek() { clearTimeout(peekTimer); $('peek').hidden = true; }
+function hidePeekSoon() { clearTimeout(peekTimer); peekTimer = setTimeout(hidePeek, 160); }
+function peekCell(cell, label, key, owner) {
+  clearTimeout(peekTimer);
+  if (!canHover.matches || narrow.matches || !FULL[key]) return;
+  peekTimer = setTimeout(() => {
+    if (!cell.isConnected || $('sheet').open) return;
+    const content = FULL[key](proposal(owner));
+    const box = $('peek');
+    if (!content) { box.hidden = true; return; }
+    box.replaceChildren(h('div', { class: 'who' }, dot(owner), owner), h('div', { class: 'k' }, label), content);
+    box.hidden = false; box.scrollTop = 0;
+    const c = cell.getBoundingClientRect(), w = box.offsetWidth, height = box.offsetHeight;
+    const x = c.right + w + 12 <= innerWidth ? c.right + 4 : Math.max(12, c.left - w - 4);
+    box.style.left = x + 'px';
+    box.style.top = Math.max(12, Math.min(c.top, innerHeight - height - 12)) + 'px';
+  }, 220);
+}
+function cellAttrs(label, key, p) {
+  const open = ev => { if (ev.target.closest('button,select,a,textarea,input')) return; hidePeek(); openFull(p.owner); };
+  return { 'data-cell': key + ':' + p.owner, tabindex: '0', 'aria-label': p.owner + ' ' + label + ' 전체 보기', onclick: open,
+    onkeydown: ev => { if (ev.key === 'Enter' && ev.target === ev.currentTarget) open(ev); },
+    onmouseenter: ev => peekCell(ev.currentTarget, label, key, p.owner), onmouseleave: hidePeekSoon };
+}
+function openFull(owner) {
+  const p = proposal(owner), d = $('sheet'), y = d.open && d.dataset.full === owner ? d.querySelector('.body').scrollTop : 0;
+  const row = (k, v) => h('div', { class: 'field' }, h('div', { class: 'k' }, k), h('div', null, v));
+  const text = v => orEmpty(v && h('p', { class: 'pre' }, v));
+  openDialog('sheet', titleOf(p), [
+    h('div', null, h('div', { class: 'who' }, dot(owner), owner), h('div', { class: 'sub' }, PL_STATE[p.status])),
+    h('div', null,
+      row('소개', text(p.intro)), row('진행 순서', text(p.flow)),
+      row('참가 정원', orEmpty(p.capacity && p.capacity + '명 (스태프 제외)')),
+      row('참여 스태프', orEmpty(staffText(p))),
+      row('시간', p.slot ? L.slotLabel(p.slot) : h('span', { class: 'empty' }, '아직 칸에 없음')),
+      row('어려운 시간', p.hard_slots.length ? p.hard_slots.slice().sort().map(s => L.slotLabel(s)).join(', ') : h('span', { class: 'empty' }, '없음')),
+      row('준비물', itemsView(p, false)),
+      row('예약 때 받을 것', text(p.ask_on_booking)),
+      row('예약현황', [bookingView(p), p.booked_memo && h('div', null, p.booked_memo)]),
+      row('의견', noteBox(owner)))
+  ], [
+    h('button', { class: 'btn left', onclick: () => { close('sheet'); goPerson(owner); } }, '사람별 화면에서 보기'),
+    h('button', { class: 'btn', onclick: () => close('sheet') }, '닫기')], 'wide');
+  d.dataset.full = owner;
+  d.querySelector('.body').scrollTop = y;
+}
 const goPerson = name => { planWho = name; render(); $('content').scrollTop = 0; };
 function renderPlan() {
   $('title').textContent = '기획안';
   const mine = me();
-  put('tools', seg({ cmp: '비교', one: '사람별' }, planWho ? 'one' : 'cmp', k => goPerson(k === 'cmp' ? null : (me() ? me().name : S.members[0].name))),
+  put('tools', seg({ cmp: '비교', one: '사람별' }, planWho ? 'one' : 'cmp', k => goPerson(k === 'cmp' ? null : (me() ? me().name : S.proposals[0].owner))),
     mine ? h('button', { class: 'btn primary', onclick: () => { goPerson(mine.name); editProposal(); } }, '내 기획안 고치기') : null);
   if (planWho) return renderPerson(planWho);
   if (narrow.matches) {
-    return $('content').replaceChildren(h('div', { class: 'pad' }, FIELDS.map(([label, get]) => h('div', { class: 'sec', style: 'margin-bottom:22px' }, h('h2', null, label),
+    return $('content').replaceChildren(h('div', { class: 'pad' }, FIELDS.map(([label, get, key]) => h('div', { class: 'sec', style: 'margin-bottom:22px' }, h('h2', null, label),
       S.proposals.map(p => h('div', { class: 'row cmpm' }, h('button', { class: 'who', style: 'width:76px;flex:none;min-height:24px', onclick: () => goPerson(p.owner) }, dot(p.owner), p.owner),
-        h('div', { class: 'grow' }, get(p))))))));
+        h('div', Object.assign({ class: 'grow' }, cellAttrs(label, key, p)), get(p))))))));
   }
   $('content').replaceChildren(h('table', { class: 'cmp' },
     h('colgroup', null, h('col', { class: 'k' }), S.proposals.map(() => h('col'))),
     h('thead', null, h('tr', null, h('th'), S.proposals.map(p => h('th', null, h('button', { class: 'who', onclick: () => goPerson(p.owner) }, dot(p.owner), p.owner))))),
-    h('tbody', null, FIELDS.map(([label, get]) => h('tr', null, h('th', null, label), S.proposals.map(p => h('td', null, get(p))))))));
+    h('tbody', null, FIELDS.map(([label, get, key]) => h('tr', null, h('th', null, label), S.proposals.map(p => h('td', cellAttrs(label, key, p), get(p))))))));
 }
 function renderPerson(name) {
   const p = proposal(name), mine = !!me() && me().name === name;
@@ -592,12 +709,12 @@ function renderPerson(name) {
   const addForm = mine && h('form', { class: 'addline', onsubmit: ev => { ev.preventDefault(); const b = ev.submitter || ev.target.querySelector('button'); submit(b, async () => {
     const v = add.value.trim(); if (!v) return;
     add.value = '';
-    if (!await act('sgr_item_save', { p: { name: v, kind: 'tbd', status: 'need' } })) { const now = document.querySelector('.addline input'); if (now) now.value = v; }
+    if (!await act('sgr_item_save', { p: { name: v, kind: 'tbd', status: 'tbd' } })) { const now = document.querySelector('.addline input'); if (now) now.value = v; }
   }); } }, add, h('button', { class: 'btn', type: 'submit' }, '추가'));
   const row = (k, v) => h('div', { class: 'field' }, h('div', { class: 'k' }, k), h('div', null, v));
   const text = v => orEmpty(v && h('p', { class: 'pre' }, v));
   $('content').replaceChildren(h('div', { class: 'pad person' },
-    h('div', { class: 'chips' }, S.members.map(m => h('button', { class: 'chip', 'aria-pressed': String(m.name === name), onclick: () => goPerson(m.name) }, dot(m.name), m.name))),
+    h('div', { class: 'chips' }, S.proposals.map(x => h('button', { class: 'chip', 'aria-pressed': String(x.owner === name), onclick: () => goPerson(x.owner) }, dot(x.owner), x.owner))),
     h('div', { class: 'head' }, h('h2', null, p.title || h('span', { class: 'empty' }, name + '님 기획안')),
       mine && h('button', { class: 'btn', onclick: editProposal }, '고치기')),
     h('div', { class: 'sub' }, PL_STATE[p.status]),
@@ -608,7 +725,8 @@ function renderPerson(name) {
     row('어려운 시간', p.hard_slots.length ? p.hard_slots.slice().sort().map(s => L.slotLabel(s)).join(', ') : h('span', { class: 'empty' }, '없음')),
     row('준비물', [itemsView(p, true), addForm]),
     row('예약 때 받을 것', text(p.ask_on_booking)),
-    row('예약현황', [bookingView(p), p.booked_memo && h('div', null, p.booked_memo), p.booked_at && h('div', { class: 'sub' }, '마지막 수정 ' + p.booked_by + ', ' + stamp(p.booked_at))])));
+    row('예약현황', [bookingView(p), p.booked_memo && h('div', null, p.booked_memo), p.booked_at && h('div', { class: 'sub' }, '마지막 수정 ' + p.booked_by + ', ' + stamp(p.booked_at))]),
+    row('의견', noteBox(name))));
   if (focused && mine) add.focus();
 }
 
@@ -686,13 +804,21 @@ function renderNav() {
 function render() {
   renderNav();
   if (!S) return;
+  hidePeek();
+  const a = document.activeElement, typing = a && a.dataset && a.dataset.note ? { owner: a.dataset.note, inSheet: $('sheet').contains(a) } : null;
   const c = $('content'), y = c.scrollTop, side = document.querySelector('.todo'), sy = side ? side.scrollTop : 0;
   ({ cal: renderCal, plan: renderPlan, table: renderTable })[view]();
   c.scrollTop = y; const s2 = document.querySelector('.todo'); if (s2) s2.scrollTop = sy;
+  if ($('sheet').open && $('sheet').dataset.full) openFull($('sheet').dataset.full);   // 열어 둔 전체 보기도 새 내용으로
+  if (typing) { const t = (typing.inSheet ? $('sheet') : c).querySelector('textarea[data-note="' + typing.owner + '"]'); if (t) t.focus(); }
 }
 function go(v) { view = v; if (v === 'plan') planWho = null; history.replaceState(null, '', '#' + v); render(); $('content').scrollTop = 0; }
 $('headme').addEventListener('click', openMe);
 narrow.addEventListener('change', render);
+$('content').addEventListener('scroll', hidePeek, true);
+$('peek').addEventListener('mouseenter', () => clearTimeout(peekTimer));
+$('peek').addEventListener('mouseleave', hidePeekSoon);
+addEventListener('keydown', ev => { if (ev.key === 'Escape') hidePeek(); });
 addEventListener('hashchange', () => { const v = location.hash.slice(1); if (VIEWS[v] && v !== view) go(v); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S) load(); });
 renderNav();

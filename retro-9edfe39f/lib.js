@@ -32,8 +32,9 @@
   const canBook = (me, owner) => !!me && (me.is_admin || me.name === owner);
   const itemProgress = (items, owner) => {
     const mine = items.filter(i => i.owner === owner);
-    return { ready: mine.filter(i => i.status === 'ready').length, total: mine.length };
+    return { ready: mine.filter(i => i.status === 'own' || i.status === 'bought').length, total: mine.length };
   };
+  const byName = (list, key) => list.slice().sort((a, b) => a[key].localeCompare(b[key], 'ko'));   // 이름 가나다순
   const isHard = (p, slot) => (p.hard_slots || []).includes(slot);
   const slotLabel = id => { const s = SLOTS.find(x => x.id === id); return s ? mdw(s.date) + ' ' + s.time : ''; };
   function when(e) {
@@ -43,5 +44,5 @@
     return s;
   }
   globalThis.SGR = { DOW, DAYS, TIMES, SLOTS, md, mdw, monthGrid, eventsOn, upcoming, finished, isOverdue,
-    canEditEvent, canDeleteEvent, canPlace, canBook, itemProgress, isHard, slotLabel, when };
+    canEditEvent, canDeleteEvent, canPlace, canBook, itemProgress, byName, isHard, slotLabel, when };
 })();
