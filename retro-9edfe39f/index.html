@@ -206,6 +206,7 @@ dialog #toast{bottom:16px}
   .field{grid-template-columns:minmax(0,1fr);gap:4px}
   table.cmp{width:calc(300vw - 152px);min-width:0;font-size:14px}   /* 항목 76 + 한 화면에 두 사람, 좌우로 밀어 본다 */
   .cmp col.k{width:76px}
+  .row button.t{min-height:44px}
   .cmp th,.cmp td{padding:9px 10px}
   .cmp tbody th{border-right:1px solid var(--line)}
   .two{grid-template-columns:minmax(0,1fr)}
@@ -231,10 +232,10 @@ dialog #toast{bottom:16px}
 <div id="toast" role="status"></div>
 <div id="peek" role="tooltip" hidden></div>
 
-<script src="lib.js?v=5"></script>
+<script src="lib.js?v=6"></script>
 <script>
 'use strict';
-const VERSION = 'v5';
+const VERSION = 'v6';
 const L = globalThis.SGR;
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 const CFG = {
@@ -435,7 +436,6 @@ function openMe() {
 }
 
 /* ── 일정 ── */
-function evPayload(e) { return { id: e.id, title: e.title, date_start: e.date_start, date_end: e.date_end, time_start: e.time_start, time_end: e.time_end, who: e.who, memo: e.memo, status: e.status }; }
 function editEvent(e, date) {
   const m = me();
   if (e && !L.canEditEvent(m, e)) {
@@ -481,17 +481,11 @@ function openDay(date) {
      h('button', { class: 'btn primary', onclick: () => needMe(() => editEvent(null, date)) }, L.md(date) + ' 일정 추가')]);
 }
 function eventRow(e) {
-  const can = L.canEditEvent(me(), e), late = L.isOverdue(e, today());
-  const sel = can && h('select', { class: 'state', 'aria-label': e.title + ' 상태', onchange: async ev => {
-    const el = ev.target; if (!await act('sgr_event_save', { p: Object.assign(evPayload(e), { status: el.value }) })) el.value = e.status; } },
-    Object.entries(EV_STATE).map(([k, v]) => h('option', { value: k }, v)));
-  if (sel) sel.value = e.status;
   return h('div', { class: 'row' },
     h('div', { class: 'grow' }, h('button', { class: 't', onclick: () => editEvent(e) },
       h('b', null, e.title),
-      h('span', { class: late ? 'warn' : 'sub' }, L.when(e)),
-      e.who.length ? h('span', { class: 'sub' }, '  ' + e.who.join(', ')) : null)),
-    sel || h('span', { class: 'state-text' }, EV_STATE[e.status]));
+      h('span', { class: L.isOverdue(e, today()) ? 'warn' : 'sub' }, L.when(e)),
+      e.who.length ? h('span', { class: 'sub' }, '  ' + e.who.join(', ')) : null)));
 }
 function shiftMonth(n) { const [y, m] = ym.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); if (d >= '2026-11' && d <= '2027-03') { ym = d; render(); } }
 function renderCal() {
