@@ -30,8 +30,10 @@
   const canDeleteEvent = (me, e) => !!me && e.created_by === me.name;
   const canPlace = me => !!me && !!me.is_admin;                    // 시간표 배치는 운영자만
   const canBook = (me, owner) => !!me && (me.is_admin || me.name === owner);
+  const ownItems = (items, owner) => items.filter(i => i.owner === owner && i.kind !== 'bring');   // 우리가 챙기는 것
+  const bringItems = (items, owner) => items.filter(i => i.owner === owner && i.kind === 'bring'); // 참가자가 챙겨 올 것
   const itemProgress = (items, owner) => {
-    const mine = items.filter(i => i.owner === owner);
+    const mine = ownItems(items, owner);
     return { ready: mine.filter(i => i.status === 'own' || i.status === 'bought').length, total: mine.length };
   };
   const byName = (list, key) => list.slice().sort((a, b) => a[key].localeCompare(b[key], 'ko'));   // 이름 가나다순
@@ -48,5 +50,5 @@
     return s;
   }
   globalThis.SGR = { DOW, DAYS, TIMES, SLOTS, md, mdw, monthGrid, eventsOn, upcoming, finished, isOverdue,
-    canEditEvent, canDeleteEvent, canPlace, canBook, itemProgress, byName, isHard, choice, wishOrder, prefNames, slotLabel, when };
+    canEditEvent, canDeleteEvent, canPlace, canBook, ownItems, bringItems, itemProgress, byName, isHard, choice, wishOrder, prefNames, slotLabel, when };
 })();
