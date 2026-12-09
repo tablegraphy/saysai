@@ -66,7 +66,7 @@ button.row:active{background:var(--fill)}
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="module">
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CFG = { url:'https://zoyufmawgmjzltykhbdl.supabase.co', key:'sb_publishable_0Blcnfa2_UnzeZ2zNx6K6g_MD2sODTc' };
 const Q = new URLSearchParams(location.search);
 const DEMO = Q.has('demo');
@@ -145,14 +145,14 @@ async function homeScreen() {
   const push = await pushState();
   if (push === 'install') banners.push(h('div', { cls:'banner' }, h('span', {}, '알림을 받으려면 공유 버튼에서 ‘홈 화면에 추가’를 한 뒤 그 아이콘으로 열어 주세요')));
   if (push === 'off') banners.push(h('div', { cls:'banner' }, h('span', {}, '모임이 끝나면 알림을 받을 수 있어요'), btn({ cls:'pill', onclick: () => enablePush(status.vapid) }, '알림 켜기')));
-  app.replaceChildren(
+  app.replaceChildren(...[
     nav(null, btn({ cls:'dim', onclick: () => settings(status, push) }, '알림')),
     h('h1', {}, '모임 기록'), ...banners,
     h('h2', {}, '아직 안 적은 모임'),
     home.pending.length ? h('div', { cls:'group' }, home.pending.map(ev => row(ev, whenLabel(ev)))) : h('p', { cls:'note' }, '모두 적었어요.'),
     home.recent.length ? h('h2', {}, '최근') : null,
     home.recent.length ? h('div', { cls:'group' }, home.recent.map(r => row(r, r.skipped ? '안 만남' : [r.place, r.people.join(', ')].filter(Boolean).join(' · ')))) : null,
-  );
+  ].filter(Boolean));   // replaceChildren 은 null 을 글자 'null' 로 찍는다
 }
 
 async function editScreen(key) {
