@@ -1,8 +1,7 @@
 'use strict';
 // 화면 코드에는 글이 하나도 없다. 모든 내용은 로그인한 뒤 gift_* 함수로 받아 온다.
 const CFG = { url:'https://zoyufmawgmjzltykhbdl.supabase.co', key:'sb_publishable_0Blcnfa2_UnzeZ2zNx6K6g_MD2sODTc' };
-// 기록 앱과 같은 주소(github.io) 아래라 로그인을 같이 쓴다. 기록 앱이 로그인돼 있으면 바로 열린다.
-const sb = window.supabase.createClient(CFG.url, CFG.key, { auth:{ persistSession:true, autoRefreshToken:true, storageKey:'rec-auth' } });
+const sb = window.supabase.createClient(CFG.url, CFG.key, { auth:{ persistSession:true, autoRefreshToken:true, storageKey:'gift-auth' } });
 
 const KINDS = {
   worry:     { name:'고민', status:[['thinking','고민 중'],['decided','정해짐'],['hold','보류']] },
@@ -17,7 +16,7 @@ const KINDS = {
   doc:       { name:'한 줄' },
   slide:     { name:'발표 장표', meta:[['layout','모양',[['cover','표지'],['text','글'],['steps','순서'],['cols','세 칸']]]], hint:'순서 모양은 한 줄에 하나, 세 칸 모양은 빈 줄로 나눠요' },
 };
-const MENU = [['home','현황'],['desk','고민 책상','worry'],['minutes','회의록','minutes'],['essay','에세이','essay'],['podcast','팟캐스트','podcast'],['interview','인터뷰','interview'],['ref','참고','ref'],null,['slides','소개 발표']];
+const MENU = [['home','현황'],['desk','고민 책상'],['minutes','회의록'],['essay','에세이'],['podcast','팟캐스트'],['interview','인터뷰'],['ref','참고'],['slides','소개 발표']];
 const FIELDS = ['id','kind','title','body','status','day','meta','parent_id','ord'];
 
 const $ = (id) => document.getElementById(id);
@@ -37,8 +36,6 @@ function h(tag, attrs, ...kids){
   for (const kid of kids.flat(Infinity)) if (kid !== null && kid !== undefined && kid !== false) el.append(kid);
   return el;
 }
-const bow = () => { const s = document.createElementNS('http://www.w3.org/2000/svg','svg'); s.setAttribute('viewBox','0 0 120 90'); s.setAttribute('class','knot');
-  const u = document.createElementNS('http://www.w3.org/2000/svg','use'); u.setAttribute('href','#bow'); s.append(u); return s; };
 const pad = (n) => String(n).padStart(2,'0');
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
 const md = (day) => day ? `${+day.slice(5,7)}월 ${+day.slice(8,10)}일` : '';
@@ -225,27 +222,18 @@ const VIEWS = {
     const doc = live('doc')[0];
     const worries = live('worry').filter(w => w.status === 'thinking').sort(byOrd);
     const logs = live('log').sort(byDay).slice(0,6);
-    const essays = live('essay');
-    const link = (hash, text) => h('a', { href:'#' + hash }, text);
+    const sec = (label, ...kids) => h('section', { class:'sec' }, h('h2', {}, label), h('div', {}, kids));
     let quick = create('memo');
-    const quickState = h('span', { class:'state', role:'status' });
-    const box = area({ class:'quick', placeholder:'지금 떠오른 생각', 'aria-label':'지금 떠오른 생각', oninput:(e) => { if (!quick.updated_at) quick.day = today(); quick.body = e.target.value; touch(quick); },
+    const quickState = h('p', { class:'state', role:'status' });
+    const box = area({ class:'quick', placeholder:'적어 두면 고민 책상에 남아요', 'aria-label':'지금 떠오른 생각', oninput:(e) => { if (!quick.updated_at) quick.day = today(); quick.body = e.target.value; touch(quick); },
       onblur:async () => { if (!quick.body.trim()) return; const done = quick; await flush(done); if (!done._dirty && quick === done && document.activeElement !== box){ quick = create('memo'); box.value = ''; grow(box); quickState.textContent = '고민 책상의 ‘따로 적은 생각’에 남겼어요'; } } });
     return [
       head('현황', h('button', { class:'btn primary', onclick:() => addNew('minutes', { meta:{ type:'클로드와' } }) }, `${md(today())} 회의록 쓰기`)),
-      doc && h('button', { class:'oneline', onclick:() => openSheet(doc) }, doc.body),
-      h('h2', {}, '생각이 걸어온 길'),
-      h('ol', { class:'path' }, live('step').sort(byOrd).map(s => h('li', {}, h('button', { onclick:() => openSheet(s) }, h('b', {}, s.title), h('span', {}, s.body))))),
-      h('p', { class:'sum' },
-        link('minutes', `회의록 ${live('minutes').length}건`), ', ', link('essay', `올린 에세이 ${essays.filter(e => e.status === 'published').length}편과 글감 ${essays.filter(e => e.status === 'idea').length}개`), ', ',
-        link('podcast', `팟캐스트 ${live('podcast').length}편`), ', ', link('interview', `인터뷰 ${live('interview').length}건`), '이 쌓였어요.'),
-      h('div', { class:'cols' },
-        h('section', {}, h('h2', {}, '지금 붙잡고 있는 고민'),
-          h('ul', { class:'list' }, worries.map(w => h('li', {}, h('button', { class:'item nodate', onclick:() => { SEL = w.id; location.hash = 'desk'; } }, h('div', {}, h('span', { class:'dot thinking' }), nameOf(w))))))),
-        h('section', {}, h('h2', {}, '최근 한 일'),
-          h('ul', { class:'list' }, logs.map(l => row(l))),
-          h('button', { class:'btn', onclick:() => addNew('log') }, `${md(today())} 한 일 적기`))),
-      box, quickState,
+      doc && h('button', { class:'lead', onclick:() => openSheet(doc) }, doc.body),
+      sec('걸어온 길', h('ul', { class:'list' }, live('step').sort(byOrd).map(s => h('li', {}, h('button', { class:'step', onclick:() => openSheet(s) }, h('b', {}, s.title), h('span', {}, s.body)))))),
+      sec('붙잡고 있는 고민', h('ul', { class:'list' }, worries.map(w => h('li', {}, h('button', { class:'item nodate', onclick:() => { SEL = w.id; location.hash = 'desk'; } }, nameOf(w)))))),
+      sec('지금 떠오른 생각', box, quickState),
+      sec('한 일', h('ul', { class:'list' }, logs.map(l => row(l))), h('button', { class:'btn more', onclick:() => addNew('log') }, `${md(today())} 한 일 적기`)),
     ];
   },
 
@@ -259,9 +247,9 @@ const VIEWS = {
     if (sel) SEL = cur;   // 상태를 바꿔도 보던 고민에 머문다
     const choose = (id) => { SEL = id; render(); window.scrollTo(0,0); };
     const picks = h('div', { class:'picks' },
-      KINDS.worry.status.map(([v,l]) => { const g = worries.filter(x => x.status === v); return g.length > 0 && h('div', { class:'group' }, h('h2', {}, h('span', { class:'dot ' + v }), l),
+      KINDS.worry.status.map(([v,l]) => { const g = worries.filter(x => x.status === v); return g.length > 0 && h('div', { class:'group' }, h('h2', {}, l),
         g.map(x => h('button', { class:'pick', 'aria-current':x.id === cur, onclick:() => choose(x.id) }, nameOf(x)))); }),
-      h('div', { class:'group' }, h('button', { class:'pick', 'aria-current':cur === 'loose', onclick:() => choose('loose') }, `따로 적은 생각 ${loose.length}`)));
+      h('div', { class:'group' }, h('button', { class:'pick first', 'aria-current':cur === 'loose', onclick:() => choose('loose') }, '따로 적은 생각')));
     const paper = h('div', { class:'paper' });
     if (cur){
       paper.append(h('button', { class:'btn back', onclick:() => choose(null) }, '고민 목록으로'));
@@ -304,8 +292,8 @@ const VIEWS = {
     const list = live('minutes').filter(m => FILTER === '전체' || m.meta.type === FILTER).sort(byDay);
     return [
       head('회의록', h('button', { class:'btn primary', onclick:() => addNew('minutes', { meta:{ type:FILTER === '전체' ? '사람 만남' : FILTER } }) }, `${md(today())} 회의록 쓰기`)),
-      h('div', { class:'seg', style:'margin-bottom:14px' }, kinds.map(k => h('button', { type:'button', 'aria-pressed':String(FILTER === k), onclick:() => { FILTER = k; render(); } }, k))),
-      list.length ? h('ul', { class:'list' }, list.map(m => row(m, { meta:m.meta.type || '' }))) : h('div', { class:'empty' }, '이 갈래의 회의록이 아직 없어요.'),
+      h('div', { class:'seg filters' }, kinds.map(k => h('button', { type:'button', 'aria-pressed':String(FILTER === k), onclick:() => { FILTER = k; render(); } }, k))),
+      list.length ? h('ul', { class:'list' }, list.map(m => row(m, { meta:m.meta.type || '' }))) : h('p', { class:'empty' }, '이 갈래의 회의록이 아직 없어요.'),
     ];
   },
 
@@ -325,8 +313,7 @@ const VIEWS = {
         list.length > 0 && h('button', { class:'btn primary', onclick:() => present(0) }, '처음부터 보여 주기')),
       h('div', { class:'thumbs' }, list.map((s, i) => h('div', {},
         h('button', { class:'thumb', onclick:() => openSheet(s), 'aria-label':`${i+1}번째 장표 고치기` }, slide(s)),
-        h('div', { class:'row small', style:'justify-content:space-between;margin-top:4px' }, h('span', { class:'muted' }, `${i+1}번째`),
-          h('button', { class:'btn', onclick:() => present(i) }, '여기부터 보기'))))),
+        h('div', { class:'row small', style:'justify-content:flex-end;margin-top:6px' }, h('button', { class:'btn', onclick:() => present(i) }, '여기부터 보기'))))),
     ];
   },
 
@@ -351,14 +338,12 @@ function board(kind, label, emptyText){
   const k = KINDS[kind], all = live(kind);
   return [
     head(k.name, h('button', { class:'btn primary', onclick:() => addNew(kind) }, label)),
-    !all.length && h('div', { class:'empty' }, emptyText),
-    h('div', { class:'board' }, k.status.map(([v,l]) => {
+    !all.length && h('p', { class:'empty' }, emptyText),
+    k.status.map(([v,l]) => {
       const g = all.filter(i => i.status === v).sort(byDay);
-      return h('section', { class:'lane' }, h('h2', {}, l, h('span', { class:'muted' }, String(g.length))),
-        g.map(i => h('button', { class:'card', onclick:() => openSheet(i) }, h('b', {}, nameOf(i)),
-          h('span', {}, [dayLabel(i.day), i.meta.guest || i.meta.who || i.meta.channel].filter(Boolean).join(', ')))),
-        h('button', { class:'card muted', onclick:() => addNew(kind, { status:v }) }, `‘${l}’에 더하기`));
-    })),
+      return g.length > 0 && h('section', { class:'sec' }, h('h2', {}, l),
+        h('ul', { class:'list' }, g.map(i => row(i, { meta:i.meta.guest || i.meta.who || i.meta.channel || '' }))));
+    }),
   ];
 }
 
@@ -369,7 +354,7 @@ function slide(s){
   if (layout === 'steps') content = h('ol', {}, lines.map(x => h('li', {}, x)));
   else if (layout === 'cols') content = h('div', { class:'three' }, s.body.split(/\n\s*\n/).map(block => { const [a, ...b] = block.trim().split('\n'); return h('div', {}, h('b', {}, a || ''), b.join('\n')); }));
   else content = h('p', {}, s.body);
-  return h('div', { class:'slide lay-' + layout }, layout === 'cover' && bow(), h('div', { class:'in' }, h('h3', {}, s.title), content));
+  return h('div', { class:'slide lay-' + layout }, h('div', { class:'in' }, h('h3', {}, s.title), content));
 }
 let SHOW = null;
 function present(i){
@@ -396,11 +381,8 @@ function endShow(){ SHOW = null; $('show').hidden = true; $('show').replaceChild
 /* ── 틀 ── */
 const route = () => { const r = location.hash.slice(1); return VIEWS[r] ? r : 'home'; };
 function counts(){
-  $('menu').replaceChildren(...MENU.map(m => {
-    if (!m) return h('hr');
-    const [key, label, kind] = m;
-    return h('a', { href:'#' + key, 'aria-current':route() === key ? 'page' : null }, label, kind && h('small', {}, String(live(kind).length)));
-  }));
+  $('menu').replaceChildren(...MENU.map(([key, label]) => h('a', { href:'#' + key, 'aria-current':route() === key ? 'page' : null }, label)));
+  document.documentElement.dataset.page = route();
 }
 function render(){
   if ($('app').hidden) return;
@@ -450,7 +432,6 @@ $('loginForm').addEventListener('submit', async (e) => {
 $('logout').addEventListener('click', async () => {
   await Promise.all([...ITEMS.values()].filter(i => i._dirty).map(flush));
   if (pending()){ toast('아직 저장 못 한 글이 있어요. 연결을 확인해 주세요.'); return; }
-  if (!(await ask('기록 앱도 함께 로그아웃돼요. 다시 들어가려면 비밀번호가 필요해요.', '로그아웃'))) return;
   await sb.auth.signOut({ scope:'local' }); wipe(); show('login');
 });
 $('export').addEventListener('click', exportAll);
