@@ -1,7 +1,8 @@
 'use strict';
 // 화면 코드에는 글이 하나도 없다. 모든 내용은 로그인한 뒤 gift_* 함수로 받아 온다.
 const CFG = { url:'https://zoyufmawgmjzltykhbdl.supabase.co', key:'sb_publishable_0Blcnfa2_UnzeZ2zNx6K6g_MD2sODTc' };
-const sb = window.supabase.createClient(CFG.url, CFG.key, { auth:{ persistSession:true, autoRefreshToken:true, storageKey:'gift-auth' } });
+// 기록 앱과 같은 주소(github.io) 아래라 로그인을 같이 쓴다. 기록 앱이 로그인돼 있으면 바로 열린다.
+const sb = window.supabase.createClient(CFG.url, CFG.key, { auth:{ persistSession:true, autoRefreshToken:true, storageKey:'rec-auth' } });
 
 const KINDS = {
   worry:     { name:'고민', status:[['thinking','고민 중'],['decided','정해짐'],['hold','보류']] },
@@ -53,9 +54,9 @@ const byDay = (a,b) => (b.day || '').localeCompare(a.day || '') || byOrd(b,a);
 function toast(msg){ const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, 2600); }
 function grow(ta){ ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; }
 function area(attrs){ const ta = h('textarea', attrs); ta.addEventListener('input', () => grow(ta)); requestAnimationFrame(() => grow(ta)); return ta; }
-function ask(text){
+function ask(text, yes = '지우기'){
   return new Promise((res) => {
-    const d = $('ask'); $('askText').textContent = text;
+    const d = $('ask'); $('askText').textContent = text; $('askYes').textContent = yes;
     const done = (v) => { d.close(); $('askYes').onclick = $('askNo').onclick = d.oncancel = null; res(v); };
     $('askYes').onclick = () => done(true); $('askNo').onclick = () => done(false); d.oncancel = () => done(false);
     d.setAttribute('tabindex','-1'); d.showModal(); d.focus();   // 버튼에 파란 테두리가 먼저 뜨지 않게
@@ -449,6 +450,7 @@ $('loginForm').addEventListener('submit', async (e) => {
 $('logout').addEventListener('click', async () => {
   await Promise.all([...ITEMS.values()].filter(i => i._dirty).map(flush));
   if (pending()){ toast('아직 저장 못 한 글이 있어요. 연결을 확인해 주세요.'); return; }
+  if (!(await ask('기록 앱도 함께 로그아웃돼요. 다시 들어가려면 비밀번호가 필요해요.', '로그아웃'))) return;
   await sb.auth.signOut({ scope:'local' }); wipe(); show('login');
 });
 $('export').addEventListener('click', exportAll);
