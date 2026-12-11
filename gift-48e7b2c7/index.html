@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#176b4a">
+<title>다정한 응원</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap">
+<link rel="stylesheet" href="app.css?v=1">
+</head>
+<body>
+<div id="boot" class="boot">여는 중이에요</div>
+
+<section id="login" class="login" hidden>
+  <div class="rib rib-v"></div><div class="rib rib-h"></div>
+  <form class="tag" id="loginForm">
+    <svg class="bow" viewBox="0 0 120 90" aria-hidden="true"><use href="#bow"/></svg>
+    <h1>다정한 응원</h1>
+    <label for="email">이메일</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="pw">비밀번호</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <p class="err" id="loginErr" role="alert"></p>
+    <button class="btn primary wide" id="loginBtn">로그인</button>
+  </form>
+</section>
+
+<div id="app" class="app" hidden>
+  <nav class="rail">
+    <a class="brand" href="#home"><svg viewBox="0 0 120 90" aria-hidden="true"><use href="#bow"/></svg><span>다정한 응원</span></a>
+    <input id="q" type="search" placeholder="찾기" aria-label="찾기">
+    <div class="menu" id="menu"></div>
+    <div class="railfoot">
+      <a href="#trash">휴지통</a>
+      <button type="button" id="export">전부 내려받기</button>
+      <button type="button" id="logout">로그아웃</button>
+    </div>
+  </nav>
+  <main id="main"></main>
+</div>
+
+<aside id="sheet" class="sheet" hidden></aside>
+<div id="show" class="show" hidden></div>
+<dialog id="ask"><p id="askText"></p><div class="row end"><button type="button" class="btn" id="askNo">그대로 두기</button><button type="button" class="btn danger" id="askYes">지우기</button></div></dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="bow" viewBox="0 0 120 90">
+    <path d="M60 30C48 8 14 4 12 22s30 20 48 8z M60 30c12-22 46-26 48-8S78 42 60 30z" fill="none" stroke="#ffd34d" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M59 32C54 56 42 70 28 82 M61 32c5 24 17 38 31 50" fill="none" stroke="#ffd34d" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="60" cy="31" r="9" fill="#ffd34d"/>
+  </symbol>
+</svg>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
