@@ -426,7 +426,7 @@ function exportAll(){
   document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 function show(which){ for (const id of ['boot','login','app']) $(id).hidden = id !== which; }
-function wipe(){ ITEMS = new Map(); OPEN = null; SEL = null; endShow(); $('sheet').hidden = true; $('sheet').replaceChildren(); $('main').replaceChildren(); $('q').value = ''; }
+function wipe(){ $('pwForm').reset(); $('pwDialog').close(); ITEMS = new Map(); OPEN = null; SEL = null; endShow(); $('sheet').hidden = true; $('sheet').replaceChildren(); $('main').replaceChildren(); $('q').value = ''; }
 async function start(){
   show('boot');
   try {
@@ -454,6 +454,23 @@ $('logout').addEventListener('click', async () => {
   await sb.auth.signOut({ scope:'local' }); wipe(); show('login');
 });
 $('export').addEventListener('click', exportAll);
+$('pwOpen').addEventListener('click', async () => {
+  const { data } = await sb.auth.getSession();
+  $('pwForm').reset(); $('pwErr').textContent = '';
+  $('pwUser').value = data.session?.user?.email || '';
+  const d = $('pwDialog'); d.setAttribute('tabindex','-1'); d.showModal(); d.focus();
+});
+$('pwCancel').addEventListener('click', () => { $('pwForm').reset(); $('pwDialog').close(); });
+$('pwForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const a = $('pw1').value;
+  if (a !== $('pw2').value){ $('pwErr').textContent = '두 칸의 비밀번호가 달라요.'; return; }
+  $('pwSave').disabled = true; $('pwErr').textContent = '';
+  const { error } = await sb.auth.updateUser({ password:a });
+  $('pwSave').disabled = false;
+  if (error){ $('pwErr').textContent = error.code === 'same_password' ? '지금 비밀번호와 같아요. 다른 것으로 해 주세요.' : '바꾸지 못했어요. ' + error.message; return; }
+  $('pwForm').reset(); $('pwDialog').close(); toast('비밀번호를 바꿨어요.');
+});
 $('q').addEventListener('input', () => { if (!$('q').value.trim()){ render(); return; } $('main').replaceChildren(...VIEWS.search()); });
 window.addEventListener('hashchange', () => { $('q').value = ''; if (OPEN) closeSheet(); else render(); window.scrollTo(0,0); });
 document.addEventListener('keydown', (e) => {
@@ -461,7 +478,7 @@ document.addEventListener('keydown', (e) => {
     if (['ArrowRight','PageDown'].includes(e.key) || ([' ','Enter'].includes(e.key) && e.target.tagName !== 'BUTTON')){ e.preventDefault(); step(1); }
     else if (['ArrowLeft','PageUp'].includes(e.key)) step(-1);
     else if (e.key === 'Escape') endShow();
-  } else if (e.key === 'Escape' && OPEN && !$('ask').open) closeSheet();
+  } else if (e.key === 'Escape' && OPEN && !$('ask').open && !$('pwDialog').open) closeSheet();
 });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && SHOW) endShow(); });
 window.addEventListener('beforeunload', (e) => { if (pending()){ e.preventDefault(); e.returnValue = ''; } });

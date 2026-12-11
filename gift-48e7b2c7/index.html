@@ -8,7 +8,7 @@
 <title>다정한 응원</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap">
-<link rel="stylesheet" href="app.css?v=2">
+<link rel="stylesheet" href="app.css?v=3">
 </head>
 <body>
 <div id="boot" class="boot">여는 중이에요</div>
@@ -35,6 +35,7 @@
     <div class="railfoot">
       <a href="#trash">휴지통</a>
       <button type="button" id="export">전부 내려받기</button>
+      <button type="button" id="pwOpen">비밀번호 바꾸기</button>
       <button type="button" id="logout">로그아웃</button>
     </div>
   </nav>
@@ -44,6 +45,20 @@
 <aside id="sheet" class="sheet" hidden></aside>
 <div id="show" class="show" hidden></div>
 <dialog id="ask"><p id="askText"></p><div class="row end"><button type="button" class="btn" id="askNo">그대로 두기</button><button type="button" class="btn danger" id="askYes">지우기</button></div></dialog>
+<dialog id="pwDialog">
+  <form id="pwForm">
+    <h2>비밀번호 바꾸기</h2>
+    <p class="small muted">기록 앱과 같은 계정이에요. 다른 기기에서는 새 비밀번호로 다시 로그인해야 할 수 있어요.</p>
+    <label for="pwUser">이메일</label>
+    <input id="pwUser" type="email" autocomplete="username" readonly>
+    <label for="pw1">새 비밀번호 (8자 이상)</label>
+    <input id="pw1" type="password" autocomplete="new-password" minlength="8" required>
+    <label for="pw2">한 번 더</label>
+    <input id="pw2" type="password" autocomplete="new-password" required>
+    <p class="err" id="pwErr" role="alert"></p>
+    <div class="row end"><button type="button" class="btn" id="pwCancel">닫기</button><button class="btn primary" id="pwSave">바꾸기</button></div>
+  </form>
+</dialog>
 <div id="toast" class="toast" role="status" hidden></div>
 
 <svg width="0" height="0" style="position:absolute">
@@ -55,6 +70,6 @@
 </svg>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
