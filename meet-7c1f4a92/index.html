@@ -60,6 +60,10 @@ button.row:active{background:var(--fill)}
 .seg{display:flex;gap:2px;margin:10px 16px 0;padding:3px;border-radius:12px;background:var(--fill)}
 .seg button{flex:1;min-height:40px;border-radius:10px;text-align:center;font-size:14px;white-space:nowrap}
 .seg button[aria-pressed="true"]{background:var(--card);font-weight:600}
+.tabs{display:flex;margin:0 16px;border-bottom:.5px solid var(--line)}
+.tabs button{flex:1;min-height:46px;text-align:center;font-size:17px;color:var(--fg2);border-bottom:2px solid transparent}
+.tabs button[aria-selected="true"]{color:var(--fg);font-weight:600;border-bottom-color:var(--fg)}
+.list{margin-top:14px}
 input[type=date]{width:auto;margin-left:auto;text-align:right;min-height:30px}
 .n{flex:none;color:var(--fg2)}
 .sub-list{background:var(--fill);padding:4px 16px 8px}
@@ -74,7 +78,7 @@ input[type=date]{width:auto;margin-left:auto;text-align:right;min-height:30px}
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="module">
-const VERSION = 'v6';
+const VERSION = 'v7';
 const CFG = { url:'https://zoyufmawgmjzltykhbdl.supabase.co', key:'sb_publishable_0Blcnfa2_UnzeZ2zNx6K6g_MD2sODTc' };
 const Q = new URLSearchParams(location.search);
 const DEMO = Q.has('demo');
@@ -241,7 +245,7 @@ async function editScreen(key) {
 // ---------- 통계 ----------
 const STATS_START = '2025-11-01';
 const today = () => new Date(Date.now() + 9*3600e3).toISOString().slice(0, 10);
-const range = { kind:'month', from: STATS_START, to: today(), online: true };   // 다시 그려도 고른 기간은 유지
+const range = { kind:'month', from: STATS_START, to: today(), online: true, tab: 'people' };   // 다시 그려도 고른 기간은 유지
 function setRange(kind) {
   range.kind = kind;
   const t = today(), y = +t.slice(0, 4), m = +t.slice(5, 7);
@@ -254,9 +258,6 @@ function setRange(kind) {
 setRange('month');
 
 const statRow = (name, value) => h('div', { cls:'row' }, h('span', { cls:'t' }, name), h('span', { cls:'n' }, value));
-function section(title, rows) {
-  return rows.length ? [h('h2', {}, title), h('div', { cls:'group' }, rows)] : [];
-}
 // 누르면 아래가 펼쳐지는 줄
 function foldRow(list, ...cells) {
   const head = btn({ cls:'row', 'aria-expanded':'false', onclick: () => { list.hidden = !list.hidden; head.setAttribute('aria-expanded', String(!list.hidden)); } },
@@ -277,8 +278,23 @@ function placeRow(p) {
 }
 
 let statsAsk = 0;
+// 상단 탭: 이름 → 그 탭에 보일 줄
+const STAT_TABS = [
+  ['people', '사람별', s => s.people.map(p => personRow(p, s.meetingsOf[p[0]] || []))],
+  ['titles', '모임별', s => s.titles.map(([n, c]) => statRow(n, `${c}번`))],
+  ['places', '장소별', s => s.places.map(placeRow)],
+];
 async function statsScreen() {
-  const body = h('div');
+  const body = h('div'), list = h('div');
+  let data = null;
+  function showTab() {
+    for (const b of tabs.children) b.setAttribute('aria-selected', String(b.dataset.tab === range.tab));
+    if (!data) return;
+    const rows = STAT_TABS.find(([k]) => k === range.tab)[2](data);
+    list.replaceChildren(rows.length ? h('div', { cls:'group list' }, rows) : h('p', { cls:'note' }, '여기에 보여 줄 것이 없어요.'));
+  }
+  const tabs = h('div', { cls:'tabs', role:'tablist' }, STAT_TABS.map(([key, label]) =>
+    btn({ role:'tab', 'data-tab': key, onclick: () => { range.tab = key; showTab(); } }, label)));
   const dates = h('div', { cls:'group', style:'margin-top:10px', hidden: range.kind !== 'pick' },
     ['from', 'to'].map(k => h('label', { cls:'row' }, k === 'from' ? '시작일' : '끝날',
       h('input', { type:'date', min: STATS_START, value: range[k], onchange: e => { if (e.target.value) { range[k] = e.target.value; load(); } } }))));
@@ -293,16 +309,16 @@ async function statsScreen() {
       const s = await api(`stats?from=${range.from}&to=${range.to}&online=${range.online ? 1 : 0}`);
       if (ask !== statsAsk) return;          // 늦게 온 답은 버린다
       if (!s.meetings) return body.replaceChildren(h('p', { cls:'note' }, '이 기간에 적은 모임이 없어요.'));
-      body.replaceChildren(...[
+      data = s;
+      body.replaceChildren(
         h('p', { cls:'note' }, `모임 ${s.meetings}번 · 만난 사람 ${s.peopleCount}명 · 연인원 ${s.visits}명`,
           h('br'), range.online ? `이 중 비대면 ${s.online.meetings}번 · ${s.online.peopleCount}명 · 연인원 ${s.online.visits}명` : `뺀 비대면 ${s.online.meetings}번`),
-        section('많이 만난 사람', s.people.map(p => personRow(p, s.meetingsOf[p[0]] || []))),
-        section('장소별', s.places.map(placeRow)),
-        section('모임별 횟수', s.titles.map(([n, c]) => statRow(n, `${c}번`))),
-      ].flat());
+        list);
+      showTab();
     } catch (e) { if (e.message !== 'login') body.replaceChildren(h('p', { cls:'note' }, '불러오지 못했어요. ' + e.message)); }
   }
-  app.replaceChildren(nav(btn({ onclick: back_ }, '‹ 모임 기록')), h('h1', {}, '통계'), seg, mode, dates, body);
+  app.replaceChildren(nav(btn({ onclick: back_ }, '‹ 모임 기록')), h('h1', {}, '통계'), tabs, seg, mode, dates, body);
+  showTab();
   body.replaceChildren(h('p', { cls:'note' }, '세는 중이에요'));
   await load();
 }
