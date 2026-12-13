@@ -1,0 +1,112 @@
+// 서버와 화면이 같이 쓰는 순수 함수. 외부 의존 없음.
+const LINE = /(만남|참석자)\s*:\s*/;
+const SEP = /(<br\s*\/?>|\n)/i;
+const strip = s => s.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
+const split = s => s.split(',').map(x => x.trim()).filter(Boolean);
+const isHtml = s => /<[a-z][^>]*>/i.test(s);
+
+// 설명 칸 → {people, bare}. bare = 설명 전체가 아는 이름 나열뿐(11~12월에 적은 방식)
+export function parseDesc(desc, known = new Set()) {
+  const text = desc || '';
+  for (const part of text.split(SEP)) {
+    const plain = strip(part);
+    const m = plain.match(LINE);
+    if (m && m.index === 0) return { people: split(plain.slice(m[0].length)), bare: false };
+  }
+  const names = split(strip(text));
+  if (names.length && !/\n|<br/i.test(text.trim()) && names.every(n => known.has(n))) return { people: names, bare: true };
+  return { people: [], bare: false };
+}
+
+// 다른 글은 그대로 두고 '만남:' 줄만 붙이거나 바꾼다
+export function writeDesc(desc, people, known = new Set()) {
+  const text = desc || '';
+  const html = isHtml(text);
+  const esc = s => html ? s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : s;
+  const line = people.length ? '만남: ' + people.map(esc).join(', ') : '';
+  const parts = text.split(SEP);                       // [줄, 구분, 줄, ...]
+  const at = parts.findIndex((p, i) => i % 2 === 0 && strip(p).search(LINE) === 0);
+  if (at >= 0) {
+    if (line) parts[at] = parts[at].replace(/(만남|참석자)\s*:[^<]*/, () => line);
+    else parts.splice(at ? at - 1 : 0, 2);
+    return parts.join('');
+  }
+  if (parseDesc(text, known).bare) return line;
+  if (!line) return text;
+  if (!text.trim()) return line;
+  return text + (html ? '<br>' : '\n') + line;
+}
+
+export function normalizeEvent(g, calendarId) {
+  const allDay = !!g.start?.date;
+  return {
+    key: calendarId + '|' + g.id, calendarId, eventId: g.id,
+    title: (g.summary || '(제목 없음)').trim(),
+    start: allDay ? g.start.date : g.start.dateTime,
+    end: allDay ? g.end.date : g.end.dateTime,
+    allDay, location: (g.location || '').trim(), description: g.description || '',
+  };
+}
+
+export const kstDay = now => new Date(now.getTime() + 9 * 3600e3).toISOString().slice(0, 10);
+
+// 종일 일정의 end 는 마지막 날의 다음 날
+export const hasEnded = (ev, now) => ev.allDay ? kstDay(now) >= ev.end : Date.parse(ev.end) <= now.getTime();
+
+export const isPushable = ev => !ev.allDay && !ev.title.includes('[대관]');
+
+export function prefill(ev, records, rosters, known = new Set()) {
+  const last = records.filter(r => r.title === ev.title && !r.skipped)
+    .sort((a, b) => Date.parse(b.start) - Date.parse(a.start))[0];
+  const fromDesc = parseDesc(ev.description, known).people;
+  const roster = rosters.find(r => ev.title.includes(r.pattern) && (!r.calendar_id || r.calendar_id === ev.calendarId));
+  return {
+    place: ev.location || last?.place || '',
+    people: fromDesc.length ? fromDesc : roster ? [...roster.names] : [...(last?.people || [])],
+  };
+}
+
+// ---------- 시트 기록·통계 ----------
+export const STATS_START = '2025-12-01';
+const SHEET_FROM = '2026-01-01', SHEET_TO = '2026-12-09';   // 시트를 옮겨 온 기간. 이 안의 모임 목록은 시트가 기준
+const norm = t => t.replace(/\s+/g, ' ').trim();
+const dayOf = start => kstDay(new Date(start));
+// 시트 줄(row)과 기록·일정이 같은 모임인가. 시트는 'A / B' 로 합쳐 적은 줄이 있다
+const covers = (row, x) => row.start === dayOf(x.start) && [row.title, ...row.title.split(' / ')].map(norm).includes(norm(x.title));
+
+export function sheetEvent(row) {
+  const end = new Date(Date.parse(row.start + 'T00:00:00Z') + 86400e3).toISOString().slice(0, 10);
+  return { key: `sheet|${row.start}|${row.title}`, calendarId: 'sheet', eventId: '', title: row.title, start: row.start, end, allDay: true, location: row.place, description: '' };
+}
+
+export function pendingItems(events, history, records) {
+  const done = new Set(records.map(r => r.key));
+  const blank = history.filter(h => !h.people.length && !records.some(r => covers(h, r)));
+  const out = [];
+  for (const ev of events) {
+    if (done.has(ev.key)) continue;
+    const day = dayOf(ev.start);
+    if (day >= SHEET_FROM && day <= SHEET_TO) {
+      const at = blank.findIndex(h => covers(h, ev));
+      if (at < 0) continue;              // 시트에 이미 적었거나 모임이 아닌 일정
+      blank.splice(at, 1);
+    }
+    out.push(ev);
+  }
+  return [...out, ...blank.map(sheetEvent)];   // 캘린더에서 못 찾은 빈 줄도 적을 수 있게
+}
+
+const rank = list => [...list.reduce((m, k) => m.set(k, (m.get(k) ?? 0) + 1), new Map())]
+  .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'));
+function tally(rows) {
+  const names = rows.flatMap(r => [...new Set(r.people)]);   // 연인원 = 모임마다 한 명씩
+  const people = rank(names);
+  return { meetings: rows.length, peopleCount: people.length, visits: names.length, people };
+}
+
+export function summarize(records, history, from, to) {
+  const rows = [...records.filter(r => !r.skipped), ...history.filter(h => h.people.length && !records.some(r => covers(h, r)))]
+    .filter(r => { const d = dayOf(r.start); return d >= from && d >= STATS_START && d <= to; });
+  const places = rank(rows.map(r => r.place).filter(Boolean)).map(([name]) => ({ name, ...tally(rows.filter(r => r.place === name)) }));
+  return { ...tally(rows), places, titles: rank(rows.map(r => r.title)) };
+}

@@ -57,6 +57,13 @@ button.row:active{background:var(--fill)}
 .big{height:52px;border-radius:var(--r);background:var(--btn);color:var(--btnfg);font-weight:600;text-align:center;font-size:17px}
 .back{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;z-index:20}
 .sheet{width:100%;max-width:560px;background:var(--bg);border-radius:24px 24px 0 0;padding:18px 0 calc(env(safe-area-inset-bottom) + 20px)}
+.seg{display:flex;gap:2px;margin:10px 16px 0;padding:3px;border-radius:12px;background:var(--fill)}
+.seg button{flex:1;min-height:40px;border-radius:10px;text-align:center;font-size:14px;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--card);font-weight:600}
+input[type=date]{width:auto;margin-left:auto;text-align:right;min-height:30px}
+.n{flex:none;color:var(--fg2)}
+.sub-list{background:var(--fill);padding:4px 16px 8px}
+.sub-list div{display:flex;justify-content:space-between;gap:12px;font-size:15px;padding:5px 0}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 28px);transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:11px 18px;border-radius:var(--r);font-size:15px;z-index:30;max-width:88vw;width:max-content;text-align:center}
 </style>
 </head>
@@ -66,7 +73,7 @@ button.row:active{background:var(--fill)}
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="module">
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CFG = { url:'https://zoyufmawgmjzltykhbdl.supabase.co', key:'sb_publishable_0Blcnfa2_UnzeZ2zNx6K6g_MD2sODTc' };
 const Q = new URLSearchParams(location.search);
 const DEMO = Q.has('demo');
@@ -89,7 +96,7 @@ let toastTimer;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 2600); }
 
 const WD = '일월화수목금토';
-function dayLabel(iso) { const d = new Date(iso.length === 10 ? iso + 'T12:00:00+09:00' : iso); const k = new Date(d.getTime() + 9*3600e3); return `${k.getUTCMonth()+1}월 ${k.getUTCDate()}일 (${WD[k.getUTCDay()]})`; }
+function dayLabel(iso) { const d = new Date(iso.length === 10 ? iso + 'T12:00:00+09:00' : iso); const k = new Date(d.getTime() + 9*3600e3); const y = k.getUTCFullYear() === new Date(Date.now() + 9*3600e3).getUTCFullYear() ? '' : `${k.getUTCFullYear()}년 `; return `${y}${k.getUTCMonth()+1}월 ${k.getUTCDate()}일 (${WD[k.getUTCDay()]})`; }
 const hm = iso => new Date(new Date(iso).getTime() + 9*3600e3).toISOString().slice(11, 16);
 function whenLabel(ev) {
   if (!ev.allDay) return `${dayLabel(ev.start)} ${hm(ev.start)} – ${hm(ev.end)}`;
@@ -146,7 +153,7 @@ async function homeScreen() {
   if (push === 'install') banners.push(h('div', { cls:'banner' }, h('span', {}, '알림을 받으려면 공유 버튼에서 ‘홈 화면에 추가’를 한 뒤 그 아이콘으로 열어 주세요')));
   if (push === 'off') banners.push(h('div', { cls:'banner' }, h('span', {}, '모임이 끝나면 알림을 받을 수 있어요'), btn({ cls:'pill', onclick: () => enablePush(status.vapid) }, '알림 켜기')));
   app.replaceChildren(...[
-    nav(null, btn({ cls:'dim', onclick: () => settings(status, push) }, '알림')),
+    nav(null, h('span', {}, btn({ onclick: openStats }, '통계'), btn({ cls:'dim', onclick: () => settings(status, push) }, '알림'))),
     h('h1', {}, '모임 기록'), ...banners,
     h('h2', {}, '아직 안 적은 모임'),
     home.pending.length ? h('div', { cls:'group' }, home.pending.map(ev => row(ev, whenLabel(ev)))) : h('p', { cls:'note' }, '모두 적었어요.'),
@@ -230,15 +237,71 @@ async function editScreen(key) {
   drawPlaces(); drawNames(); scrollTo(0, 0);
 }
 
+// ---------- 통계 ----------
+const STATS_START = '2025-12-01';
+const today = () => new Date(Date.now() + 9*3600e3).toISOString().slice(0, 10);
+const range = { kind:'month', from: STATS_START, to: today() };   // 다시 그려도 고른 기간은 유지
+function setRange(kind) {
+  range.kind = kind;
+  const t = today(), y = +t.slice(0, 4), m = +t.slice(5, 7);
+  const day = (yy, mm, dd) => new Date(Date.UTC(yy, mm, dd)).toISOString().slice(0, 10);
+  if (kind === 'month') [range.from, range.to] = [day(y, m - 1, 1), t];
+  if (kind === 'last') [range.from, range.to] = [day(y, m - 2, 1), day(y, m - 1, 0)];
+  if (kind === 'year') [range.from, range.to] = [day(y, 0, 1), t];
+  if (kind === 'all') [range.from, range.to] = [STATS_START, t];
+}
+setRange('month');
+
+const statRow = (name, value) => h('div', { cls:'row' }, h('span', { cls:'t' }, name), h('span', { cls:'n' }, value));
+function section(title, rows) {
+  return rows.length ? [h('h2', {}, title), h('div', { cls:'group' }, rows)] : [];
+}
+// 장소 줄: 누르면 전체 명단이 펼쳐진다
+function placeRow(p) {
+  const list = h('div', { cls:'sub-list', hidden:true }, p.people.map(([n, c]) => h('div', {}, h('span', {}, n), h('span', { cls:'n' }, `${c}번`))));
+  const head = btn({ cls:'row', 'aria-expanded':'false', onclick: () => { list.hidden = !list.hidden; head.setAttribute('aria-expanded', String(!list.hidden)); } },
+    h('span', { cls:'t' }, p.name, h('small', {}, `${p.peopleCount}명 · 연인원 ${p.visits}명`)), h('span', { cls:'n' }, `${p.meetings}번`), h('span', { cls:'chev', 'aria-hidden':'true' }, '›'));
+  return h('div', {}, head, list);
+}
+
+let statsAsk = 0;
+async function statsScreen() {
+  const body = h('div');
+  const dates = h('div', { cls:'group', style:'margin-top:10px', hidden: range.kind !== 'pick' },
+    ['from', 'to'].map(k => h('label', { cls:'row' }, k === 'from' ? '시작일' : '끝날',
+      h('input', { type:'date', min: STATS_START, value: range[k], onchange: e => { if (e.target.value) { range[k] = e.target.value; load(); } } }))));
+  const seg = h('div', { cls:'seg' }, [['month','이번 달'],['last','지난달'],['year','올해'],['all','전체'],['pick','직접 지정']].map(([kind, label]) =>
+    btn({ 'aria-pressed': String(range.kind === kind), onclick: () => { setRange(kind); statsScreen(); } }, label)));
+  async function load() {
+    const ask = ++statsAsk;
+    if (range.from > range.to) return body.replaceChildren(h('p', { cls:'note' }, '끝날이 시작일보다 빨라요.'));
+    try {
+      const s = await api(`stats?from=${range.from}&to=${range.to}`);
+      if (ask !== statsAsk) return;          // 늦게 온 답은 버린다
+      if (!s.meetings) return body.replaceChildren(h('p', { cls:'note' }, '이 기간에 적은 모임이 없어요.'));
+      body.replaceChildren(...[
+        h('p', { cls:'note' }, `모임 ${s.meetings}번 · 만난 사람 ${s.peopleCount}명 · 연인원 ${s.visits}명`),
+        section('많이 만난 사람', s.people.map(([n, c]) => statRow(n, `${c}번`))),
+        section('장소별', s.places.map(placeRow)),
+        section('모임별 횟수', s.titles.map(([n, c]) => statRow(n, `${c}번`))),
+      ].flat());
+    } catch (e) { if (e.message !== 'login') body.replaceChildren(h('p', { cls:'note' }, '불러오지 못했어요. ' + e.message)); }
+  }
+  app.replaceChildren(nav(btn({ onclick: back_ }, '‹ 모임 기록')), h('h1', {}, '통계'), seg, dates, body);
+  body.replaceChildren(h('p', { cls:'note' }, '세는 중이에요'));
+  await load();
+}
+function openStats() { const u = new URL(location.href); u.searchParams.set('s', '1'); history.pushState({ e:1 }, '', u); scrollTo(0, 0); route(); }
+
 function open_(key) { const u = new URL(location.href); u.searchParams.set('e', key); history.pushState({ e:1 }, '', u); route(); }
 function back_() {
   if (history.state?.e) history.back();
-  else { const u = new URL(location.href); u.searchParams.delete('e'); history.replaceState(null, '', u); route(); }
+  else { const u = new URL(location.href); u.searchParams.delete('e'); u.searchParams.delete('s'); history.replaceState(null, '', u); route(); }
 }
 async function route() {
   $('back').hidden = true;
   const key = new URLSearchParams(location.search).get('e');
-  try { await (key ? editScreen(key) : homeScreen()); } catch (e) { failScreen(e); }
+  try { await (key ? editScreen(key) : new URLSearchParams(location.search).has('s') ? statsScreen() : homeScreen()); } catch (e) { failScreen(e); }
 }
 addEventListener('popstate', route);
 
@@ -289,6 +352,11 @@ const demoStore = {
   recent: [{ key:'d|3', title:'점심 약속', allDay:false, start:'2026-12-08T12:00:00+09:00', end:'2026-12-08T13:00:00+09:00', place:'동네 식당', people:['홍길동','김철수'], skipped:false }],
 };
 async function demo(path, body) {
+  if (path.startsWith('stats')) {
+    const q = new URLSearchParams(path.split('?')[1]);
+    const { summarize } = await import('./logic.js');
+    return summarize(demoStore.recent, [{ title:'아침 모임', start:'2026-03-02', place:'사무실', people:['박영수','박민지'] }], q.get('from'), q.get('to'));
+  }
   if (path === 'status') return { connected:true, vapid:'' };
   if (path === 'home') return { connected:true, ...demoStore };
   const all = [...demoStore.pending, ...demoStore.recent];
