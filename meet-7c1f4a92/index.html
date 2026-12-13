@@ -78,7 +78,7 @@ input[type=date]{width:auto;margin-left:auto;text-align:right;min-height:30px}
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="module">
-const VERSION = 'v7';
+const VERSION = 'v8';
 const CFG = { url:'https://zoyufmawgmjzltykhbdl.supabase.co', key:'sb_publishable_0Blcnfa2_UnzeZ2zNx6K6g_MD2sODTc' };
 const Q = new URLSearchParams(location.search);
 const DEMO = Q.has('demo');
@@ -245,7 +245,7 @@ async function editScreen(key) {
 // ---------- 통계 ----------
 const STATS_START = '2025-11-01';
 const today = () => new Date(Date.now() + 9*3600e3).toISOString().slice(0, 10);
-const range = { kind:'month', from: STATS_START, to: today(), online: true, tab: 'people' };   // 다시 그려도 고른 기간은 유지
+const range = { kind:'month', from: STATS_START, to: today(), online: false, tab: 'people' };   // 다시 그려도 고른 기간은 유지
 function setRange(kind) {
   range.kind = kind;
   const t = today(), y = +t.slice(0, 4), m = +t.slice(5, 7);
@@ -300,7 +300,7 @@ async function statsScreen() {
       h('input', { type:'date', min: STATS_START, value: range[k], onchange: e => { if (e.target.value) { range[k] = e.target.value; load(); } } }))));
   const seg = h('div', { cls:'seg' }, [['month','이번 달'],['last','지난달'],['year','올해'],['all','전체'],['pick','직접 지정']].map(([kind, label]) =>
     btn({ 'aria-pressed': String(range.kind === kind), onclick: () => { setRange(kind); statsScreen(); } }, label)));
-  const mode = h('div', { cls:'seg' }, [[true,'비대면 포함'],[false,'비대면 미포함']].map(([on, label]) =>
+  const mode = h('div', { cls:'seg' }, [[false,'비대면 미포함'],[true,'비대면 포함']].map(([on, label]) =>
     btn({ 'aria-pressed': String(range.online === on), onclick: () => { range.online = on; statsScreen(); } }, label)));
   async function load() {
     const ask = ++statsAsk;
