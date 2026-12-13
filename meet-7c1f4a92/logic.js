@@ -104,9 +104,14 @@ function tally(rows) {
   return { meetings: rows.length, peopleCount: people.length, visits: names.length, people };
 }
 
-export function summarize(records, history, from, to) {
-  const rows = [...records.filter(r => !r.skipped), ...history.filter(h => h.people.length && !records.some(r => covers(h, r)))]
+// 장소가 온라인이면 비대면 만남
+const isOnline = r => /온라인|비대면|^줌|^zoom/i.test((r.place || '').trim());
+
+export function summarize(records, history, from, to, withOnline = true) {
+  const all = [...records.filter(r => !r.skipped), ...history.filter(h => h.people.length && !records.some(r => covers(h, r)))]
     .filter(r => { const d = dayOf(r.start); return d >= from && d >= STATS_START && d <= to; });
+  const { people: _, ...online } = tally(all.filter(isOnline));
+  const rows = withOnline ? all : all.filter(r => !isOnline(r));
   const places = rank(rows.map(r => r.place).filter(Boolean)).map(([name]) => ({ name, ...tally(rows.filter(r => r.place === name)) }));
-  return { ...tally(rows), places, titles: rank(rows.map(r => r.title)) };
+  return { ...tally(rows), online, places, titles: rank(rows.map(r => r.title)) };
 }
