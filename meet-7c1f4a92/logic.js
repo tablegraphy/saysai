@@ -108,8 +108,9 @@ function tally(rows) {
 const isOnline = r => /온라인|비대면|^줌|^zoom/i.test((r.place || '').trim());
 
 export function summarize(records, history, from, to, withOnline = true) {
-  const all = [...records.filter(r => !r.skipped), ...history.filter(h => h.people.length && !records.some(r => covers(h, r)))]
-    .filter(r => { const d = dayOf(r.start); return d >= from && d >= STATS_START && d <= to; });
+  const all = [...records.filter(r => !r.skipped), ...history.filter(h => !records.some(r => covers(h, r)))]
+    // 만난 사람이 빈 것(만남 없는 일정, 이름 모르는 손님)은 세지 않는다
+    .filter(r => { const d = dayOf(r.start); return r.people.length && d >= from && d >= STATS_START && d <= to; });
   const { people: _, ...online } = tally(all.filter(isOnline));
   const rows = withOnline ? all : all.filter(r => !isOnline(r));
   const places = rank(rows.map(r => r.place).filter(Boolean)).map(([name]) => ({ name, ...tally(rows.filter(r => r.place === name)) }));
