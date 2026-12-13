@@ -78,7 +78,7 @@ input[type=date]{width:auto;margin-left:auto;text-align:right;min-height:30px}
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="module">
-const VERSION = 'v9';
+const VERSION = 'v10';
 const CFG = { url:'https://zoyufmawgmjzltykhbdl.supabase.co', key:'sb_publishable_0Blcnfa2_UnzeZ2zNx6K6g_MD2sODTc' };
 const Q = new URLSearchParams(location.search);
 const DEMO = Q.has('demo');
@@ -312,7 +312,7 @@ async function statsScreen() {
       data = s;
       body.replaceChildren(
         h('p', { cls:'note' }, `모임 ${s.meetings}번 · 만난 사람 ${s.peopleCount}명 · 연인원 ${s.visits}명`,
-          h('br'), range.online ? `이 중 비대면 ${s.online.meetings}번 · ${s.online.peopleCount}명 · 연인원 ${s.online.visits}명` : `뺀 비대면 ${s.online.meetings}번`),
+          h('br'), range.online ? `이 중 비대면 ${s.online.meetings}번 · ${s.online.peopleCount}명 · 연인원 ${s.online.visits}명` : `비대면 ${s.online.meetings}번`),
         list);
       showTab();
     } catch (e) { if (e.message !== 'login') body.replaceChildren(h('p', { cls:'note' }, '불러오지 못했어요. ' + e.message)); }
