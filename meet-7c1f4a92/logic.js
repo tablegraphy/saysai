@@ -67,9 +67,9 @@ export function prefill(ev, records, rosters, known = new Set()) {
 }
 
 // ---------- 시트 기록·통계 ----------
-export const STATS_START = '2025-12-01';
-const SHEET_FROM = '2026-01-01', SHEET_TO = '2026-12-09';   // 시트를 옮겨 온 기간. 이 안의 모임 목록은 시트가 기준
-const norm = t => t.replace(/\s+/g, ' ').trim();
+export const STATS_START = '2025-11-01';   // 사이시옷 공간을 만든 달
+const SHEET_FROM = '2025-11-01', SHEET_TO = '2026-12-09';   // 시트를 옮겨 온 기간. 이 안의 모임 목록은 시트가 기준
+const norm = t => t.replace(/\s+/g, ' ').trim().replace(/^BDC /, '');   // BDC 캘린더의 일정 제목에는 'BDC' 가 없다
 const dayOf = start => kstDay(new Date(start));
 // 시트 줄(row)과 기록·일정이 같은 모임인가. 시트는 'A / B' 로 합쳐 적은 줄이 있다
 const covers = (row, x) => row.start === dayOf(x.start) && [row.title, ...row.title.split(' / ')].map(norm).includes(norm(x.title));
@@ -114,5 +114,9 @@ export function summarize(records, history, from, to, withOnline = true) {
   const { people: _, ...online } = tally(all.filter(isOnline));
   const rows = withOnline ? all : all.filter(r => !isOnline(r));
   const places = rank(rows.map(r => r.place).filter(Boolean)).map(([name]) => ({ name, ...tally(rows.filter(r => r.place === name)) }));
-  return { ...tally(rows), online, places, titles: rank(rows.map(r => r.title)) };
+  // 이름을 눌렀을 때 보여 줄 만남 목록: 사람 → [날짜, 일정, 장소], 최근 것부터
+  const meetingsOf = {};
+  for (const r of [...rows].sort((a, b) => dayOf(b.start).localeCompare(dayOf(a.start))))
+    for (const n of new Set(r.people)) (meetingsOf[n] ??= []).push([dayOf(r.start), r.title, r.place || '']);
+  return { ...tally(rows), online, places, meetingsOf, titles: rank(rows.map(r => r.title)) };
 }

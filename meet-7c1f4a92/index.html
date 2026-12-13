@@ -64,6 +64,7 @@ input[type=date]{width:auto;margin-left:auto;text-align:right;min-height:30px}
 .n{flex:none;color:var(--fg2)}
 .sub-list{background:var(--fill);padding:4px 16px 8px}
 .sub-list div{display:flex;justify-content:space-between;gap:12px;font-size:15px;padding:5px 0}
+.when-s{white-space:nowrap}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 28px);transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:11px 18px;border-radius:var(--r);font-size:15px;z-index:30;max-width:88vw;width:max-content;text-align:center}
 </style>
 </head>
@@ -73,7 +74,7 @@ input[type=date]{width:auto;margin-left:auto;text-align:right;min-height:30px}
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="module">
-const VERSION = 'v5';
+const VERSION = 'v6';
 const CFG = { url:'https://zoyufmawgmjzltykhbdl.supabase.co', key:'sb_publishable_0Blcnfa2_UnzeZ2zNx6K6g_MD2sODTc' };
 const Q = new URLSearchParams(location.search);
 const DEMO = Q.has('demo');
@@ -238,7 +239,7 @@ async function editScreen(key) {
 }
 
 // ---------- 통계 ----------
-const STATS_START = '2025-12-01';
+const STATS_START = '2025-11-01';
 const today = () => new Date(Date.now() + 9*3600e3).toISOString().slice(0, 10);
 const range = { kind:'month', from: STATS_START, to: today(), online: true };   // 다시 그려도 고른 기간은 유지
 function setRange(kind) {
@@ -256,12 +257,23 @@ const statRow = (name, value) => h('div', { cls:'row' }, h('span', { cls:'t' }, 
 function section(title, rows) {
   return rows.length ? [h('h2', {}, title), h('div', { cls:'group' }, rows)] : [];
 }
+// 누르면 아래가 펼쳐지는 줄
+function foldRow(list, ...cells) {
+  const head = btn({ cls:'row', 'aria-expanded':'false', onclick: () => { list.hidden = !list.hidden; head.setAttribute('aria-expanded', String(!list.hidden)); } },
+    ...cells, h('span', { cls:'chev', 'aria-hidden':'true' }, '›'));
+  return h('div', {}, head, list);
+}
+// 사람 줄: 누르면 어떤 일정으로 만났는지
+function personRow([name, count], meetings) {
+  const list = h('div', { cls:'sub-list', hidden:true }, meetings.map(([day, title, place]) =>
+    h('div', {}, h('span', {}, title, place ? h('span', { cls:'n' }, ` · ${place}`) : null), h('span', { cls:'n when-s' }, shortDay(day)))));
+  return foldRow(list, h('span', { cls:'t' }, name), h('span', { cls:'n' }, `${count}번`));
+}
+const shortDay = d => `${d.slice(2, 4)}.${+d.slice(5, 7)}.${+d.slice(8)}`;
 // 장소 줄: 누르면 전체 명단이 펼쳐진다
 function placeRow(p) {
   const list = h('div', { cls:'sub-list', hidden:true }, p.people.map(([n, c]) => h('div', {}, h('span', {}, n), h('span', { cls:'n' }, `${c}번`))));
-  const head = btn({ cls:'row', 'aria-expanded':'false', onclick: () => { list.hidden = !list.hidden; head.setAttribute('aria-expanded', String(!list.hidden)); } },
-    h('span', { cls:'t' }, p.name, h('small', {}, `${p.peopleCount}명 · 연인원 ${p.visits}명`)), h('span', { cls:'n' }, `${p.meetings}번`), h('span', { cls:'chev', 'aria-hidden':'true' }, '›'));
-  return h('div', {}, head, list);
+  return foldRow(list, h('span', { cls:'t' }, p.name, h('small', {}, `${p.peopleCount}명 · 연인원 ${p.visits}명`)), h('span', { cls:'n' }, `${p.meetings}번`));
 }
 
 let statsAsk = 0;
@@ -284,7 +296,7 @@ async function statsScreen() {
       body.replaceChildren(...[
         h('p', { cls:'note' }, `모임 ${s.meetings}번 · 만난 사람 ${s.peopleCount}명 · 연인원 ${s.visits}명`,
           h('br'), range.online ? `이 중 비대면 ${s.online.meetings}번 · ${s.online.peopleCount}명 · 연인원 ${s.online.visits}명` : `뺀 비대면 ${s.online.meetings}번`),
-        section('많이 만난 사람', s.people.map(([n, c]) => statRow(n, `${c}번`))),
+        section('많이 만난 사람', s.people.map(p => personRow(p, s.meetingsOf[p[0]] || []))),
         section('장소별', s.places.map(placeRow)),
         section('모임별 횟수', s.titles.map(([n, c]) => statRow(n, `${c}번`))),
       ].flat());
