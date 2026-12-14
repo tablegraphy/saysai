@@ -50,6 +50,18 @@ export function normalizeEvent(g, calendarId) {
 
 export const kstDay = now => new Date(now.getTime() + 9 * 3600e3).toISOString().slice(0, 10);
 
+// 여러 날 일정(종일 이틀 이상, 또는 24시간 이상)은 날짜마다 한 건. 키 뒤에 '@날짜' 를 붙인다
+export function splitDays(ev) {
+  if (!ev.allDay && Date.parse(ev.end) - Date.parse(ev.start) < 86400e3) return [ev];
+  const first = ev.allDay ? ev.start : kstDay(new Date(ev.start));
+  const last = kstDay(new Date(Date.parse(ev.end) - (ev.allDay ? 86400e3 : 1)));
+  if (first >= last) return [ev];
+  const next = d => new Date(Date.parse(d + 'T00:00:00Z') + 86400e3).toISOString().slice(0, 10);
+  const out = [];
+  for (let day = first; day <= last; day = next(day)) out.push({ ...ev, key: ev.key + '@' + day, start: day, end: next(day), allDay: true, split: true });
+  return out;
+}
+
 // 종일 일정의 end 는 마지막 날의 다음 날
 export const hasEnded = (ev, now) => ev.allDay ? kstDay(now) >= ev.end : Date.parse(ev.end) <= now.getTime();
 
